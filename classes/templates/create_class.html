@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    .create-class-page { width: min(760px, 92%); margin: 40px auto; color: #26352c; }
+    .create-class-card { padding: 28px; border: 1px solid #dfe7e1; border-radius: 18px; background: white; }
+    .create-class-card h1 { margin-top: 0; color: #173d2a; }
+    .create-class-note { color: #617266; }
+    .create-class-field { margin: 18px 0; }
+    .create-class-field label { display: block; margin-bottom: 6px; font-weight: 700; }
+    .create-class-field input:not([type="checkbox"]), .create-class-field select, .create-class-field textarea {
+        box-sizing: border-box; width: 100%; padding: 10px; border: 1px solid #bdcfc2; border-radius: 8px;
+    }
+    .create-class-field ul { padding-left: 22px; }
+    .create-class-field li { margin: 8px 0; }
+    .create-class-error { color: #a52a2a; }
+    .create-class-actions { display: flex; gap: 12px; margin-top: 24px; }
+    .create-class-actions a, .create-class-actions button {
+        padding: 10px 14px; border: 0; border-radius: 10px; background: #2e9d57; color: white;
+        font: inherit; font-weight: 700; text-decoration: none; cursor: pointer;
+    }
+    .create-class-actions a { background: #617266; }
+</style>
+
+<main class="create-class-page">
+    <section class="create-class-card">
+        <h1>Create a private class</h1>
+        <p class="create-class-note">Only you can see this class. Its audience is set to your account type.</p>
+        <form method="post">
+            {% csrf_token %}
+            {% for field in form %}
+                <div class="create-class-field">
+                    {{ field.label_tag }}
+                    {{ field }}
+                    {% if field.help_text %}<div>{{ field.help_text }}</div>{% endif %}
+                    {% for error in field.errors %}<div class="create-class-error">{{ error }}</div>{% endfor %}
+                </div>
+            {% endfor %}
+            {% for error in form.non_field_errors %}<p class="create-class-error">{{ error }}</p>{% endfor %}
+            <div class="create-class-actions">
+                <button type="submit">Create private class</button>
+                <a href="{% url 'manage_classes' %}">Cancel</a>
+            </div>
+        </form>
+    </section>
+</main>
+{% endblock %}

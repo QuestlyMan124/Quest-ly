@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    .activities-page { width: min(850px, 92%); margin: 36px auto 70px; color: #26352c; }
+    .activities-heading { margin-bottom: 24px; color: #173d2a; }
+    .activities-heading h1 { margin: 0; font-size: clamp(2rem, 5vw, 2.8rem); }
+    .activities-heading p { margin: 8px 0 0; color: #617266; }
+    .activity-manager { margin: 0 0 24px; padding: 20px; border: 1px solid #dfe7e1; border-radius: 14px; background: white; }
+    .activity-manager h2 { margin: 0 0 12px; color: #173d2a; font-size: 1.2rem; }
+    .activity-manager form { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+    .activity-manager label { display: block; font-weight: 700; }
+    .activity-manager select { min-width: 240px; padding: 10px; border: 1px solid #b8c9bd; border-radius: 8px; font: inherit; }
+    .activity-manager button { padding: 10px 15px; border: 0; border-radius: 9px; background: #237d46; color: white; font: inherit; font-weight: 700; cursor: pointer; }
+    .activity-manager p { color: #617266; }
+    .activities-list { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
+    .activity-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 20px; border: 1px solid #dfe7e1; border-radius: 14px; background: white; box-shadow: 0 4px 14px rgba(0,0,0,.05); }
+    .activity-card h2 { margin: 0; color: #173d2a; font-size: 1.15rem; }
+    .activity-card p { margin: 6px 0 0; color: #617266; }
+    .activity-meta { color: #617266; font-size: .92rem; }
+    .activity-action { display: inline-block; padding: 10px 15px; border-radius: 9px; background: #237d46; color: white; font-weight: 700; text-decoration: none; }
+    .activities-empty { padding: 30px; border-radius: 16px; background: #f8fbf9; color: #617266; text-align: center; }
+</style>
+
+<main class="activities-page">
+    {% include "class_tabs.html" with active_page="activities" %}
+    <header class="activities-heading">
+        <h1>Activities</h1>
+        <p>Game-like activities in {{ class_item.name }}.</p>
+    </header>
+
+    {% if can_manage_path %}
+        <section class="activity-manager" aria-label="Add activity from template">
+            <h2>Add activity from template</h2>
+            {% if activity_templates %}
+                <form method="post">
+                    {% csrf_token %}
+                    <div>
+                        <label for="activity-template">Activity template</label>
+                        <select id="activity-template" name="activity_template_id" required>
+                            <option value="">Choose an activity template</option>
+                            {% for template in activity_templates %}
+                                <option value="{{ template.id }}">{{ template.title }} ({{ template.game.get_category_display }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <button type="submit">Add activity</button>
+                </form>
+            {% else %}
+                <p>No activity templates are available yet. Site admins can create activity templates in the admin page.</p>
+            {% endif %}
+        </section>
+    {% endif %}
+
+    {% if activities %}
+        <ul class="activities-list" aria-label="Class activities">
+            {% for activity in activities %}
+                <li class="activity-card">
+                    <div>
+                        <h2>{{ activity.title }}</h2>
+                        <p class="activity-meta">
+                            {{ activity.game.get_category_display }} activity
+                            {% if activity.game.description %}&middot; {{ activity.game.description }}{% endif %}
+                        </p>
+                    </div>
+                    <a class="activity-action" href="{% url 'class_game' class_item.id activity.id %}">Open activity</a>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p class="activities-empty">No activities have been added to this class yet. Game-like activities added to the class path will appear here.</p>
+    {% endif %}
+</main>
+{% endblock %}

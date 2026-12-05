@@ -1,0 +1,12 @@
+<style>
+    .class-tabs { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0 26px; }
+    .class-tabs a { padding: 9px 14px; border-radius: 999px; background: #eaf4ec; color: #1d7540; font-weight: 700; text-decoration: none; }
+    .class-tabs a[aria-current="page"] { background: #1d7540; color: white; }
+</style>
+<nav class="class-tabs" aria-label="Class pages">
+    <a href="{% url 'class_detail' class_item.id %}"{% if active_page == "path" %} aria-current="page"{% endif %}>Class path</a>
+    <a href="{% url 'class_activities' class_item.id %}"{% if active_page == "activities" %} aria-current="page"{% endif %}>Activities</a>
+    <a href="{% url 'class_about' class_item.id %}"{% if active_page == "about" %} aria-current="page"{% endif %}>About class</a>
+    <a href="{% url 'class_future' class_item.id %}"{% if active_page == "future" %} aria-current="page"{% endif %}>Future page</a>
+    {% if class_item.is_private %}<a href="{% url 'class_members' class_item.id %}"{% if active_page == "members" %} aria-current="page"{% endif %}>Members</a>{% endif %}
+</nav>

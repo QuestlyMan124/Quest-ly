@@ -1,0 +1,136 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    .family-classes { width: min(1000px, 92%); margin: 36px auto 70px; color: #26352c; }
+    .family-classes h1, .family-classes h2 { color: #173d2a; }
+    .family-classes__intro, .family-classes__note { color: #617266; }
+    .family-classes__panel { margin: 20px 0; padding: 22px; border: 1px solid #dfe7e1; border-radius: 16px; background: white; }
+    .family-classes__panel summary { color: #1d7540; font-weight: 800; cursor: pointer; }
+    .family-classes__form { display: grid; gap: 12px; max-width: 620px; margin-top: 18px; }
+    .family-classes__form input:not([type="checkbox"]), .family-classes__form select, .family-classes__form textarea { box-sizing: border-box; width: 100%; padding: 10px; border: 1px solid #bdcfc2; border-radius: 8px; font: inherit; }
+    .family-classes__form button, .family-classes__card a, .family-classes__card button { display: inline-block; padding: 9px 13px; border: 0; border-radius: 8px; background: #2e9d57; color: white; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
+    .family-classes__request-actions { display: flex; gap: 10px; margin-top: 14px; }
+    .family-classes__request-actions button { padding: 9px 13px; border: 0; border-radius: 8px; background: #2e9d57; color: white; font: inherit; font-weight: 700; cursor: pointer; }
+    .family-classes__request-actions button[name="response"][value="decline"] { background: #68766d; }
+    .family-classes__list { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; margin: 22px 0; padding: 0; list-style: none; }
+    .family-classes__card { padding: 20px; border: 1px solid #dfe7e1; border-radius: 14px; background: white; }
+    .family-classes__card h2 { margin-top: 0; }
+    .family-classes__card p { color: #617266; }
+    .family-classes__progress { height: 12px; overflow: hidden; border-radius: 99px; background: #e5ece7; }
+    .family-classes__progress span { display: block; height: 100%; background: #2e9d57; }
+    .family-classes__empty { padding: 24px; border-radius: 14px; background: white; color: #617266; }
+    .family-classes__request { margin-top: 12px; padding: 12px; border-radius: 9px; background: #f5f8f6; }
+</style>
+
+<main class="family-classes">
+    <h1>Family Classes</h1>
+    {% if is_parent %}
+        <p class="family-classes__intro">Create private classes and manage the family members linked to your account.</p>
+
+        <details class="family-classes__panel">
+            <summary>Add members</summary>
+            <p class="family-classes__note">Enter a child's username to send a request. They must accept before you can create a family class.</p>
+            <form class="family-classes__form" method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="request_child">
+                <label for="child-username">Child's username</label>
+                <input id="child-username" name="username" required autocomplete="off">
+                <label><input type="checkbox" name="full_control"> Also request permission to view their profile and manage their friends</label>
+                <p class="family-classes__note">They must accept your request before you can create or edit family classes. Profile and friends access is optional. Regular classes cannot be changed.</p>
+                <button type="submit">Send request</button>
+            </form>
+            {% if pending_requests %}
+                <h2>Requests waiting for a response</h2>
+                {% for link in pending_requests %}
+                    <p class="family-classes__request">{{ link.child.username }}{% if link.requested_full_control %} · Profile and friends access requested{% endif %}</p>
+                {% endfor %}
+            {% endif %}
+        </details>
+
+        <details class="family-classes__panel">
+            <summary>Create a family class</summary>
+            {% if accepted_links %}
+                <form class="family-classes__form" method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="create_class">
+                    {% for field in class_form %}
+                        <div>
+                            {{ field.label_tag }}<br>
+                            {{ field }}
+                            {% for error in field.errors %}<div role="alert">{{ error }}</div>{% endfor %}
+                        </div>
+                    {% endfor %}
+                    {% for error in class_form.non_field_errors %}<div role="alert">{{ error }}</div>{% endfor %}
+                    <p class="family-classes__note">Only you and the selected child can access this private class.</p>
+                    <button type="submit">Create family class</button>
+                </form>
+            {% else %}
+                <p class="family-classes__note">Add a member and wait for them to accept your request before creating a class.</p>
+            {% endif %}
+        </details>
+    {% else %}
+        <p class="family-classes__intro">Manage parent requests and private classes created for you.</p>
+        <section class="family-classes__panel" aria-labelledby="family-requests-heading">
+            <h2 id="family-requests-heading">Family requests</h2>
+            {% for link in incoming_requests %}
+                <article class="family-classes__request">
+                    <strong>{{ link.parent.username }}</strong> wants to link their account to yours.
+                    <p>If you accept, they can view your progress and create or edit family classes for you. They cannot change your regular classes.</p>
+                    {% if link.requested_full_control %}
+                        <p>They are also requesting permission to view your profile and manage your friends.</p>
+                    {% else %}
+                        <p>They will not be able to view your profile or manage your friends.</p>
+                    {% endif %}
+                    <div class="family-classes__request-actions">
+                        <form method="post" action="{% url 'respond_to_parent_request' link.id %}">
+                            {% csrf_token %}
+                            <button name="response" value="accept" type="submit">Accept</button>
+                        </form>
+                        <form method="post" action="{% url 'respond_to_parent_request' link.id %}">
+                            {% csrf_token %}
+                            <button name="response" value="decline" type="submit">Decline</button>
+                        </form>
+                    </div>
+                </article>
+            {% empty %}
+                <p class="family-classes__note">You have no pending family requests.</p>
+            {% endfor %}
+        </section>
+    {% endif %}
+
+    {% if family_classes %}
+        <ul class="family-classes__list">
+            {% for class_item in family_classes %}
+                <li class="family-classes__card">
+                    <h2>{{ class_item.name }}</h2>
+                    {% if is_parent %}
+                        <p>For {% if class_item.parent_link.full_control %}<a href="{% url 'family_child_detail' class_item.family_child.username %}">{{ class_item.family_child.username }}</a>{% else %}{{ class_item.family_child.username }}{% endif %}</p>
+                    {% endif %}
+                    {% if class_item.description %}<p>{{ class_item.description }}</p>{% endif %}
+                    <p>{{ class_item.completed_count }} / {{ class_item.task_count }} tasks completed · {{ class_item.progress }}%</p>
+                    <div class="family-classes__progress" role="progressbar" aria-valuenow="{{ class_item.progress }}" aria-valuemin="0" aria-valuemax="100">
+                        <span style="width: {{ class_item.progress }}%"></span>
+                    </div>
+                    <p><a href="{% url 'class_detail' class_item.id %}">{% if is_parent %}Open class to create lessons{% else %}Open class{% endif %}</a></p>
+                    {% if is_parent %}
+                        <form class="family-classes__form" method="post" action="{% url 'add_family_class_task' class_item.id %}">
+                            {% csrf_token %}
+                            <label for="template-{{ class_item.id }}">Add a task</label>
+                            <select id="template-{{ class_item.id }}" name="template_id" required>
+                                <option value="">Choose a task</option>
+                                {% for template in class_item.task_templates %}
+                                    <option value="{{ template.id }}">{{ template.title }}</option>
+                                {% endfor %}
+                            </select>
+                            <button type="submit">Add task</button>
+                        </form>
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p class="family-classes__empty">No family classes are available yet.</p>
+    {% endif %}
+</main>
+{% endblock %}

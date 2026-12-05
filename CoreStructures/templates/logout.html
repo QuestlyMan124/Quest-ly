@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<section class="logout-page">
+    <div class="logout-modal">
+        <h2>Logout</h2>
+        <p>Are you sure you want to log out?</p>
+
+        <form method="post">
+            {% csrf_token %}
+            <div class="logout-actions">
+                <button type="submit" class="logout-confirm">Yes, log me out</button>
+                <a href="{% url 'home' %}" class="logout-cancel">Cancel</a>
+            </div>
+        </form>
+    </div>
+</section>
+{% endblock %}

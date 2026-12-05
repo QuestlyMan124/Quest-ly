@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<section class="login-page register-page">
+    <h2>Choose your account type</h2>
+
+    <div class="card-grid">
+        <div class="option-card">
+            <h3>Student</h3>
+            <p>Learn and grow.</p>
+            <a href="{% url 'register_form' %}?type=student" class="btn-primary">Continue</a>
+        </div>
+
+        <div class="option-card">
+            <h3>Teacher</h3>
+            <p>Teach and guide.</p>
+            <a href="{% url 'register_form' %}?type=teacher" class="btn-primary">Continue</a>
+        </div>
+
+        <div class="option-card">
+            <h3>Parent</h3>
+            <p>Support a learner.</p>
+            <a href="{% url 'register_form' %}?type=parent" class="btn-primary">Continue</a>
+        </div>
+    </div>
+</section>
+{% endblock %}

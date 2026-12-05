@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content_class %}race-page{% endblock %}
+
+{% block content %}
+    <link rel="stylesheet" href="{% static 'games/racing.css' %}">
+    <section class="race-shell" data-car-type="{{ game.car_type }}" id="race-game">
+        <a class="race-back" href="{{ return_url }}">&larr; {{ return_label }}</a>
+        <header class="race-heading">
+            <p class="race-eyebrow">{{ game.get_car_type_display }} / Racing</p>
+            <h1>{{ game.title }}</h1>
+            {% if game.description %}<p>{{ game.description }}</p>{% endif %}
+        </header>
+
+        <section class="race-dashboard" aria-label="Race dashboard">
+            <div class="race-stat">
+                <span class="race-stat-label">Speed</span>
+                <strong><span id="race-speed">0</span><small> km/h</small></strong>
+            </div>
+            <div class="race-stat race-downforce">
+                <span class="race-stat-label">Aero downforce <small>(game estimate)</small></span>
+                <strong><span id="race-downforce">0</span><small> kg</small></strong>
+                <span class="downforce-meter" aria-hidden="true"><span id="downforce-fill"></span></span>
+            </div>
+            <div class="race-stat">
+                <span class="race-stat-label">Time left</span>
+                <strong id="race-timer">00:40</strong>
+            </div>
+            <div class="race-stat">
+                <span class="race-stat-label">Cars passed</span>
+                <strong id="race-passed">0</strong>
+            </div>
+        </section>
+
+        <section class="race-track" aria-label="Race track">
+            <canvas
+                id="race-canvas"
+                width="960"
+                height="500"
+                role="img"
+                aria-label="A race car passing traffic on a road. Hold W or Go to move, and steer with the arrow keys or A and D."
+            ></canvas>
+            <div class="race-start-screen" id="race-start-screen">
+                <h2>Ready to race?</h2>
+                <p>Hold <kbd>W</kbd> or <kbd>Go</kbd> to move and pass the cars ahead. Steer with <kbd>←</kbd> <kbd>→</kbd> and brake with <kbd>↓</kbd>.</p>
+                <button class="race-button" id="race-start" type="button">Start race</button>
+            </div>
+            <p class="race-track-caption" id="race-status" aria-live="polite">Finish the race to answer the question.</p>
+        </section>
+
+        <div class="race-touch-controls" aria-label="Touch race controls">
+            <button type="button" data-control="left" aria-label="Steer left">&larr;</button>
+            <button type="button" data-control="brake" aria-label="Brake">Brake</button>
+            <button type="button" data-control="accelerate" aria-label="Accelerate">Go</button>
+            <button type="button" data-control="right" aria-label="Steer right">&rarr;</button>
+        </div>
+        <p class="race-instructions">Hold W or Go to move and pass traffic. Steer with the arrow keys or A/D. Touch: hold the controls.</p>
+
+        <section class="race-quiz" id="race-quiz" hidden aria-labelledby="race-question">
+            <p class="race-eyebrow">Race complete</p>
+            <h2 id="race-question" tabindex="-1">{{ game.end_question }}</h2>
+            <form id="race-quiz-form">
+                <fieldset>
+                    <legend>Choose the best answer:</legend>
+                    {% for answer in answers %}
+                        <label class="race-answer">
+                            <input type="radio" name="answer" value="{{ answer.letter }}" required>
+                            <span class="answer-letter">{{ answer.letter|upper }}</span>
+                            <span>{{ answer.text }}</span>
+                        </label>
+                    {% endfor %}
+                </fieldset>
+                <button class="race-button" type="submit">Check my answer</button>
+            </form>
+            <p class="race-feedback" id="race-feedback" aria-live="polite"></p>
+            {% if return_to_class %}
+                <a class="race-back" id="race-return-to-class" href="{{ return_url }}" hidden>&larr; Return to class path</a>
+            {% endif %}
+            <button class="race-button race-button-secondary" id="race-restart" type="button" hidden>Race again</button>
+        </section>
+    </section>
+    {{ game.correct_answer|json_script:"race-correct-answer" }}
+    <script src="{% static 'games/racing.js' %}" defer></script>
+{% endblock %}

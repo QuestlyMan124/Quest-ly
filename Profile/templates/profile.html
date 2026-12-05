@@ -1,0 +1,275 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    .profile-page {
+        width: min(900px, 100%);
+        margin: 0 auto;
+    }
+
+    .profile-page__heading {
+        margin: 8px 0 24px;
+        text-align: center;
+    }
+
+    .profile-page__heading h1 {
+        margin: 4px 0 0;
+        color: #173d2a;
+        font-size: 2rem;
+    }
+
+    .profile-page__eyebrow,
+    .character-card__label {
+        margin: 0;
+        color: #53755f;
+        font-size: 0.75rem;
+        font-weight: 800;
+        letter-spacing: 0.12em;
+    }
+
+    .character-card {
+        box-sizing: border-box;
+        width: min(390px, 100%);
+        margin: 0 auto 28px;
+        padding: 28px 24px 30px;
+        border: 1px solid #b8d5c1;
+        border-top: 5px solid #ff8c1a;
+        border-radius: 8px;
+        background: #fff;
+        box-shadow: 0 12px 28px rgba(31, 70, 46, 0.1);
+        text-align: center;
+    }
+
+    .character-avatar {
+        display: grid;
+        place-items: center;
+        width: 142px;
+        height: 142px;
+        margin: 18px auto 12px;
+        border: 5px solid #fff;
+        border-radius: 50%;
+        outline: 2px solid #b8d5c1;
+        color: #173d2a;
+        font-size: 5rem;
+        line-height: 1;
+        text-decoration: none;
+        transition: transform 0.18s ease, outline-color 0.18s ease;
+    }
+
+    .character-avatar:hover,
+    .character-avatar:focus-visible {
+        outline-color: #ff8c1a;
+        transform: scale(1.04);
+    }
+
+    .character-avatar--explorer,
+    .avatar-choice__art--explorer { background: #d9eee1; }
+    .character-avatar--fox,
+    .avatar-choice__art--fox { background: #ffe3c2; }
+    .character-avatar--dragon,
+    .avatar-choice__art--dragon { background: #dce8f8; }
+    .character-avatar--star,
+    .avatar-choice__art--star { background: #fff0bd; }
+
+    .character-card h2 {
+        margin: 8px 0;
+        color: #173d2a;
+        font-size: 1.5rem;
+    }
+
+    .character-card__bio {
+        min-height: 24px;
+        margin: 0 0 20px;
+        color: #52645a;
+    }
+
+    .character-edit-button {
+        display: inline-block;
+        padding: 11px 20px;
+        border: 0;
+        border-radius: 6px;
+        background: #2e9d57;
+        color: #fff;
+        font: inherit;
+        font-weight: 700;
+        text-decoration: none;
+        cursor: pointer;
+    }
+
+    .character-edit-button:hover {
+        background: #1d7540;
+    }
+
+    .progress-sections,
+    .social-sections {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px;
+    }
+
+    .progress-sections {
+        margin-bottom: 18px;
+    }
+
+    .progress-section,
+    .social-section {
+        min-height: 120px;
+        padding: 18px 20px;
+        border-top: 2px solid #ff8c1a;
+        background: #fff;
+    }
+
+    .social-section {
+        min-height: 116px;
+        border-top-color: #2e9d57;
+    }
+
+    .progress-section__heading,
+    .social-section__heading {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .social-section__heading {
+        justify-content: space-between;
+    }
+
+    .progress-section__heading h2,
+    .social-section__heading h2 {
+        margin: 0;
+        color: #173d2a;
+        font-size: 1.2rem;
+    }
+
+    .progress-section__icon {
+        font-size: 1.4rem;
+    }
+
+    .social-section__heading span {
+        display: grid;
+        place-items: center;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: #e4f2e8;
+        color: #1d7540;
+        font-weight: 700;
+    }
+
+    .social-section__heading a {
+        display: grid;
+        place-items: center;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: #e4f2e8;
+        color: #1d7540;
+        font-weight: 700;
+        text-decoration: none;
+    }
+
+    .progress-section p,
+    .social-section p {
+        margin: 18px 0 0;
+        color: #65736a;
+    }
+
+    .social-section .character-edit-button {
+        margin-top: 14px;
+    }
+
+    @media (max-width: 600px) {
+        .progress-sections,
+        .social-sections {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
+<section class="profile-page">
+    <header class="profile-page__heading">
+        <p class="profile-page__eyebrow">YOUR QUESTLY SPACE</p>
+        <h1>Adventurer profile</h1>
+    </header>
+
+    <article class="character-card">
+        <p class="character-card__label">CHARACTER</p>
+        {% if is_own_profile %}
+            <a class="character-avatar character-avatar--{{ profile_data.avatar|default:'explorer' }}"
+               href="{% url 'edit_character' %}"
+               aria-label="Edit your character">
+        {% else %}
+            <div class="character-avatar character-avatar--{{ profile_data.avatar|default:'explorer' }}"
+                 aria-hidden="true">
+        {% endif %}
+            {% if profile_data.avatar == "fox" %}🦊
+            {% elif profile_data.avatar == "dragon" %}🐉
+            {% elif profile_data.avatar == "star" %}🌟
+            {% else %}🧭{% endif %}
+        {% if is_own_profile %}</a>{% else %}</div>{% endif %}
+        <h2>{% if profile_data.display_name %}{{ profile_data.display_name }}{% elif viewed_user %}{{ viewed_user.username }}{% else %}Your adventurer{% endif %}</h2>
+        <p class="character-card__bio">{{ profile_data.bio|default:"Ready for a new adventure." }}</p>
+        {% if is_own_profile %}
+            <a class="character-edit-button" href="{% url 'edit_character' %}">Edit character</a>
+        {% elif viewed_user %}
+            {% if user.is_authenticated %}
+                <form method="post" action="{% url 'toggle_follow' viewed_user.username %}">
+                    {% csrf_token %}
+                    <button class="character-edit-button" type="submit">
+                        {% if is_following %}Unfollow{% else %}Follow{% endif %}
+                    </button>
+                </form>
+            {% else %}
+                <a class="character-edit-button" href="{% url 'login' %}?next={{ request.path|urlencode }}">Log in to follow</a>
+            {% endif %}
+        {% endif %}
+    </article>
+
+    <div class="progress-sections">
+        <section class="progress-section" aria-labelledby="streaks-heading">
+            <div class="progress-section__heading">
+                <span class="progress-section__icon" aria-hidden="true">🔥</span>
+                <h2 id="streaks-heading">Streaks</h2>
+            </div>
+            <p>Keep your daily quest streak growing.</p>
+            <a class="character-edit-button" href="{% url 'streak' %}">View streak</a>
+        </section>
+        <section class="progress-section" aria-labelledby="achievements-heading">
+            <div class="progress-section__heading">
+                <span class="progress-section__icon" aria-hidden="true">🏆</span>
+                <h2 id="achievements-heading">Achievements</h2>
+            </div>
+            <p>Celebrate your milestones and see how you rank.</p>
+            {% if is_own_profile %}
+                <a class="character-edit-button" href="{% url 'achievements' %}">View achievements</a>
+            {% else %}
+                <a class="character-edit-button" href="{% url 'user_achievements' viewed_user.username %}">View achievements</a>
+            {% endif %}
+        </section>
+    </div>
+
+    <div class="social-sections">
+        <section class="social-section" aria-labelledby="friends-heading">
+            <div class="social-section__heading">
+                <h2 id="friends-heading">Friends</h2>
+                <span>{{ friends_count }}</span>
+            </div>
+            <p>People who follow this adventurer.</p>
+            {% if is_own_profile %}
+                <a class="character-edit-button" href="{% url 'friends' %}">View friends</a>
+            {% endif %}
+        </section>
+        <section class="social-section" aria-labelledby="following-heading">
+            <div class="social-section__heading">
+                <h2 id="following-heading">Following</h2>
+                <span>{{ following_count }}</span>
+            </div>
+            <p>Adventurers this person follows.</p>
+            {% if is_own_profile %}
+                <a class="character-edit-button" href="{% url 'following' %}">View following</a>
+            {% endif %}
+        </section>
+    </div>
+</section>
+{% endblock %}

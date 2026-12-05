@@ -1,0 +1,19 @@
+{% extends "admin/change_form.html" %}
+
+{% block after_field_sets %}
+    {{ block.super }}
+    {% if group_classes %}
+        <div style="margin-top: 24px; margin-bottom: 16px;">
+            <h2 style="margin-bottom: 12px;">Classes in this group</h2>
+            <ul style="padding-left: 20px; margin: 0;">
+                {% for class_item in group_classes %}
+                    <li style="margin-bottom: 8px;">{{ class_item.name }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+    {% else %}
+        <div style="margin-top: 24px; margin-bottom: 16px;">
+            <p>No classes are attached to this group yet.</p>
+        </div>
+    {% endif %}
+{% endblock %}

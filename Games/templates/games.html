@@ -1,0 +1,124 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content_class %}games-page{% endblock %}
+
+{% block content %}
+    <link rel="stylesheet" href="{% static 'games/games.css' %}">
+    <section class="games-shell" aria-labelledby="games-title">
+        <header class="games-heading">
+            <p class="games-eyebrow">Pick your next quest</p>
+            <h1 id="games-title">Games</h1>
+            <p>Find a game to match your mood.</p>
+        </header>
+
+        <form class="games-search" method="get" role="search">
+            {% if selected_category %}
+                <input type="hidden" name="category" value="{{ selected_category }}">
+            {% endif %}
+            <label class="visually-hidden" for="game-search">Search games</label>
+            <input
+                id="game-search"
+                name="q"
+                type="search"
+                value="{{ query }}"
+                placeholder="Search games..."
+            >
+            <button type="submit">Search</button>
+        </form>
+
+        <section class="category-section" aria-label="Browse games by category">
+            <button class="category-arrow" type="button" data-scroll="left" aria-label="Scroll categories left">
+                &#8249;
+            </button>
+            <nav class="category-list" aria-label="Game categories">
+                <a
+                    class="category-chip{% if not selected_category %} is-selected{% endif %}"
+                    href="{% if query %}?q={{ query|urlencode }}{% else %}?{% endif %}"
+                    {% if not selected_category %}aria-current="page"{% endif %}
+                >All games</a>
+                {% for value, label in categories %}
+                    <a
+                        class="category-chip{% if selected_category == value %} is-selected{% endif %}"
+                        href="?category={{ value }}{% if query %}&amp;q={{ query|urlencode }}{% endif %}"
+                        {% if selected_category == value %}aria-current="page"{% endif %}
+                    >{{ label }}</a>
+                {% endfor %}
+            </nav>
+            <button class="category-arrow" type="button" data-scroll="right" aria-label="Scroll categories right">
+                &#8250;
+            </button>
+        </section>
+
+        <section class="games-results" aria-live="polite" aria-label="Games">
+            {% if not selected_category or selected_category == "puzzle" %}
+            {% if not query or "letter" in query|lower or "sound" in query|lower or "alphabet" in query|lower %}
+            <div class="games-grid" style="margin-bottom: 18px;">
+                <article class="game-card">
+                    <span class="game-category">Letters</span>
+                    <h2>Letter sounds</h2>
+                    <p>Tap a letter, choose a word, and hear the letter then the word.</p>
+                    <a class="game-action" href="{% url 'letter_sounds' %}">
+                        Play activity <span aria-hidden="true">&rarr;</span>
+                    </a>
+                </article>
+            </div>
+            {% endif %}
+            {% endif %}
+
+            {% if games %}
+                <div class="games-grid">
+                    {% for game in games %}
+                        <article class="game-card">
+                            <span class="game-category">{{ game.get_category_display }}</span>
+                            <h2>{{ game.title }}</h2>
+                            {% if game.description %}
+                                <p>{{ game.description }}</p>
+                            {% endif %}
+                            {% if game.category == "racing" %}
+                                <a class="game-action" href="{% url 'race' game.id %}">
+                                    Race now <span aria-hidden="true">&rarr;</span>
+                                </a>
+                            {% elif game.url %}
+                                <a class="game-action" href="{{ game.url }}" target="_blank" rel="noopener noreferrer">
+                                    Play game <span aria-hidden="true">&rarr;</span>
+                                </a>
+                            {% else %}
+                                <span class="game-coming-soon">Coming soon</span>
+                            {% endif %}
+                        </article>
+                    {% endfor %}
+                </div>
+            {% elif selected_category and selected_category != "puzzle" %}
+                <div class="games-empty">
+                    {% if query %}
+                        <h2>No games found</h2>
+                        <p>Try another search or choose a different category.</p>
+                        <a href="{% url 'games' %}">Show all games</a>
+                    {% else %}
+                        <h2>Games are on their way!</h2>
+                        <p>Check back soon for new games to explore.</p>
+                    {% endif %}
+                </div>
+            {% elif query and "letter" not in query|lower and "sound" not in query|lower and "alphabet" not in query|lower %}
+                <div class="games-empty">
+                    <h2>No games found</h2>
+                    <p>Try another search or choose a different category.</p>
+                    <a href="{% url 'games' %}">Show all games</a>
+                </div>
+            {% elif not games and not query and selected_category == "puzzle" %}
+                {# Letter sounds card shown above; no DB puzzle games #}
+            {% endif %}
+        </section>
+    </section>
+
+    <script>
+        document.querySelectorAll('.category-arrow').forEach((button) => {
+            button.addEventListener('click', () => {
+                const categoryList = button.parentElement.querySelector('.category-list');
+                const direction = button.dataset.scroll === 'left' ? -1 : 1;
+                categoryList.scrollBy({ left: direction * 220, behavior: 'smooth' });
+            });
+        });
+    </script>
+{% endblock %}

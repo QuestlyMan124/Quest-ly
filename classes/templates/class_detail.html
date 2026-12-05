@@ -1,0 +1,435 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    .course-page { width: min(1000px, 92%); margin: 36px auto 70px; color: #26352c; }
+    .course-heading { color: #173d2a; }
+    .course-heading h1 { margin: 0; font-size: clamp(2rem, 5vw, 3rem); }
+    .course-heading p { margin: 8px 0 0; color: #617266; }
+    .course-progress { margin: 26px 0 12px; padding: 20px; border-radius: 16px; background: white; box-shadow: 0 5px 16px rgba(0,0,0,.07); }
+    .course-progress__labels { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 10px; font-weight: 700; }
+    .course-progress__track { height: 16px; overflow: hidden; border-radius: 999px; background: #e5ece7; }
+    .course-progress__fill { height: 100%; border-radius: inherit; background: linear-gradient(90deg, #34c76b, #1e9d52); transition: width .25s ease; }
+    .course-score { margin: 10px 0 0; color: #617266; }
+    .quest-path { position: relative; min-height: 160px; padding: 5px 0; }
+    .quest-list:empty { min-height: 160px; }
+    .quest-path__art { position: absolute; z-index: 0; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .quest-path__art path { fill: none; stroke: #b7d9bf; stroke-width: 3; stroke-dasharray: 3 5; vector-effect: non-scaling-stroke; }
+    .quest-list { position: relative; z-index: 1; display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+    .quest-item { display: flex; min-height: 190px; align-items: center; justify-content: flex-start; }
+    .quest-item:nth-child(even) { justify-content: flex-end; }
+    .quest-node { display: flex; width: min(280px, 44%); flex-direction: column; align-items: center; gap: 10px; text-align: center; text-decoration: none; }
+    .quest-node__circle { display: grid; width: 94px; height: 94px; place-items: center; border: 7px solid #d7ebdc; border-radius: 50%; background: #2e9d57; color: white; box-shadow: 0 8px 18px rgba(27, 111, 57, .2); font-size: 2.8rem; line-height: 1; }
+    .quest-node--complete .quest-node__circle { background: #eab83e; border-color: #f5e3a8; color: white; }
+    .quest-node__title { color: #173d2a; font-weight: 800; }
+    .quest-node__points { color: #617266; font-size: .92rem; }
+    .course-empty { padding: 40px 20px; border-radius: 16px; background: #f8fbf9; color: #617266; text-align: center; }
+    .path-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 28px 0 12px; }
+    .path-tools button, .path-editor button { padding: 10px 15px; border: 0; border-radius: 9px; background: #237d46; color: white; font: inherit; font-weight: 700; cursor: pointer; }
+    .member-manager { margin: 14px 0 24px; padding: 18px; border: 1px solid #dfe7e1; border-radius: 14px; background: white; }
+    .member-manager[hidden] { display: none; }
+    .member-manager form { display: flex; flex-wrap: wrap; gap: 10px; }
+    .member-manager input { flex: 1 1 240px; padding: 10px; border: 1px solid #b8c9bd; border-radius: 8px; font: inherit; }
+    .member-manager button { padding: 10px 14px; border: 0; border-radius: 8px; background: #237d46; color: white; font: inherit; font-weight: 700; cursor: pointer; }
+    .member-results { display: grid; gap: 8px; margin: 14px 0 0; padding: 0; list-style: none; }
+    .member-results li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px; border-radius: 8px; background: #f5f8f6; }
+    .member-results p { margin: 0; }
+    .member-results small { color: #617266; }
+    .member-role-select { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 14px 0; }
+    .member-role-select select { padding: 9px; border: 1px solid #b8c9bd; border-radius: 8px; font: inherit; }
+    .path-tools p { margin: 0; color: #617266; font-size: .92rem; }
+    .path-editor { margin: 14px 0 24px; padding: 22px; border: 1px solid #dfe7e1; border-radius: 16px; background: white; }
+    .path-editor h2 { margin-top: 0; color: #173d2a; }
+    .path-editor label { display: block; margin: 12px 0 5px; font-weight: 700; }
+    .path-editor input:not([type="checkbox"]), .path-editor textarea, .path-editor select { box-sizing: border-box; width: 100%; padding: 10px; border: 1px solid #b8c9bd; border-radius: 8px; font: inherit; }
+    .path-editor [hidden] { display: none !important; }
+    .question-editor { margin: 16px 0; padding: 16px; border: 1px solid #dfe7e1; border-radius: 12px; }
+    .question-editor__options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; }
+    .editor-errors, .path-editor .errorlist { color: #a12d28; }
+    .context-menu { position: fixed; z-index: 10; display: grid; gap: 4px; min-width: 150px; padding: 6px; border: 1px solid #dfe7e1; border-radius: 10px; background: white; box-shadow: 0 8px 24px rgba(0,0,0,.16); }
+    .context-menu[hidden] { display: none; }
+    .context-menu button { padding: 9px 12px; border: 0; border-radius: 6px; background: white; color: #173d2a; text-align: left; font: inherit; cursor: pointer; }
+    .context-menu button:hover, .context-menu button:focus { background: #eaf4ec; }
+    .quest-item[draggable="true"] { cursor: grab; }
+    .quest-item.is-dragging { opacity: .45; }
+    .quest-node__controls { display: flex; gap: 6px; }
+    .quest-node__controls button { padding: 4px 8px; border: 1px solid #b8c9bd; border-radius: 6px; background: white; color: #1d7540; cursor: pointer; }
+    .quest-game-unavailable { color: #617266; }
+    @media (max-width: 600px) {
+        .quest-item { min-height: 170px; }
+        .quest-node { width: 48%; }
+        .quest-node__circle { width: 78px; height: 78px; font-size: 2.3rem; }
+        .question-editor__options { grid-template-columns: 1fr; }
+    }
+</style>
+
+<main class="course-page">
+    {% include "class_tabs.html" with active_page="path" %}
+    <header class="course-heading">
+        <h1>{{ class_item.name }}</h1>
+        {% if class_item.group %}<p>{{ class_item.group.name }}</p>{% endif %}
+    </header>
+
+    <section class="course-progress" aria-label="Class progress">
+        <div class="course-progress__labels">
+            <span>Class progress</span>
+            <span>{{ progress }}%</span>
+        </div>
+        <div class="course-progress__track" role="progressbar" aria-valuenow="{{ progress }}" aria-valuemin="0" aria-valuemax="100" aria-label="Class progress">
+            <div class="course-progress__fill" style="width: {{ progress }}%"></div>
+        </div>
+        <p class="course-score">Points: {{ completed_points }} / {{ total_points }} · {{ completed_tasks }} / {{ learning_task_count }} tasks completed</p>
+    </section>
+
+    {% if can_manage_path %}
+        <div class="path-tools">
+            <button type="button" id="open-task-editor">{% if class_item.family_child_id %}Create lesson{% else %}Create task{% endif %}</button>
+            <button type="button" id="open-test-editor">Create test</button>
+            <button type="button" id="open-game-editor">Add game</button>
+            <p>Use these buttons or right-click the path to add an item; right-click an item to delete it. Drag items or use the arrows to reorder.</p>
+        </div>
+        {% if not class_item.family_child_id %}
+            <div class="path-tools">
+                <button type="button" id="toggle-member-manager" aria-expanded="false" aria-controls="member-manager">Add member</button>
+            </div>
+            <section class="member-manager" id="member-manager" hidden aria-label="Add class members">
+                <form id="member-search-form" action="{% url 'search_class_members' class_item.id %}" method="get">
+                    <label for="member-search">Search by email or username</label>
+                    <input id="member-search" name="query" type="search" required autocomplete="off" placeholder="Email or username">
+                    <button type="submit">Search</button>
+                </form>
+                <div class="member-role-select">
+                    <label for="member-role">Add them as</label>
+                    <select id="member-role">
+                        <option value="student">Student</option>
+                        <option value="admin">Class admin (can manage content and members)</option>
+                    </select>
+                </div>
+                <p id="member-search-status" role="status" aria-live="polite"></p>
+                <ul class="member-results" id="member-search-results"></ul>
+                <h3>Current members</h3>
+                <ul class="member-results" id="class-members">
+                    {% for member in class_members %}
+                        <li>
+                            <p>
+                                <strong>{{ member.user.profile.display_name|default:member.user.username }}</strong><br>
+                                <small>{{ member.user.email }} · {{ member.get_role_display }}{% if member.user_id == class_item.owner_id %} · Owner{% endif %}</small>
+                            </p>
+                            {% if member.user_id != class_item.owner_id %}
+                                <form method="post" action="{% url 'remove_class_member' class_item.id %}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="member_id" value="{{ member.user_id }}">
+                                    <button type="submit">Remove</button>
+                                </form>
+                            {% endif %}
+                        </li>
+                    {% empty %}
+                        <li>No members have been added yet.</li>
+                    {% endfor %}
+                </ul>
+            </section>
+        {% endif %}
+        <section class="path-editor" id="path-editor"{% if not editor_open %} hidden{% endif %} aria-labelledby="path-editor-title">
+            <h2 id="path-editor-title">{% if class_item.family_child_id %}Create a lesson{% else %}Add to class path{% endif %}</h2>
+            <form method="post" action="{% url 'create_path_item' class_item.id %}" id="path-item-form">
+                {% csrf_token %}
+                <input type="hidden" name="item_type" id="item-type" value="{{ selected_item_type|default:'task' }}">
+                {% if task_form.non_field_errors %}<div class="editor-errors">{{ task_form.non_field_errors }}</div>{% endif %}
+                <div id="title-field">
+                    <label for="{{ task_form.title.id_for_label }}">Title</label>
+                    {{ task_form.title }}
+                    {{ task_form.title.errors }}
+                </div>
+                <div id="game-field" hidden>
+                    <label for="{{ task_form.game.id_for_label }}">Choose a game</label>
+                    {{ task_form.game }}
+                    {{ task_form.game.errors }}
+                </div>
+                <div id="questions-field">
+                    <h3>Questions</h3>
+                    {{ question_formset.management_form }}
+                    {% if question_formset.non_form_errors %}<div class="editor-errors">{{ question_formset.non_form_errors }}</div>{% endif %}
+                    <div id="question-forms">
+                        {% for form in question_formset %}
+                            <div class="question-editor">
+                                {{ form.id }}
+                                {% if form.non_field_errors %}<div class="editor-errors">{{ form.non_field_errors }}</div>{% endif %}
+                                <label for="{{ form.prompt.id_for_label }}">Question</label>
+                                {{ form.prompt }}{{ form.prompt.errors }}
+                                <div class="question-editor__options">
+                                    <div><label for="{{ form.option_a.id_for_label }}">Option A</label>{{ form.option_a }}{{ form.option_a.errors }}</div>
+                                    <div><label for="{{ form.option_b.id_for_label }}">Option B</label>{{ form.option_b }}{{ form.option_b.errors }}</div>
+                                    <div><label for="{{ form.option_c.id_for_label }}">Option C</label>{{ form.option_c }}{{ form.option_c.errors }}</div>
+                                    <div><label for="{{ form.option_d.id_for_label }}">Option D</label>{{ form.option_d }}{{ form.option_d.errors }}</div>
+                                </div>
+                                <label for="{{ form.correct_option.id_for_label }}">Correct answer</label>
+                                {{ form.correct_option }}{{ form.correct_option.errors }}
+                                <label>{{ form.DELETE }} Remove question</label>
+                            </div>
+                        {% endfor %}
+                    </div>
+                    <template id="empty-question-form">
+                        <div class="question-editor">
+                            {{ question_formset.empty_form.id }}
+                            <label for="{{ question_formset.empty_form.prompt.id_for_label }}">Question</label>
+                            {{ question_formset.empty_form.prompt }}
+                            <div class="question-editor__options">
+                                <div><label for="{{ question_formset.empty_form.option_a.id_for_label }}">Option A</label>{{ question_formset.empty_form.option_a }}</div>
+                                <div><label for="{{ question_formset.empty_form.option_b.id_for_label }}">Option B</label>{{ question_formset.empty_form.option_b }}</div>
+                                <div><label for="{{ question_formset.empty_form.option_c.id_for_label }}">Option C</label>{{ question_formset.empty_form.option_c }}</div>
+                                <div><label for="{{ question_formset.empty_form.option_d.id_for_label }}">Option D</label>{{ question_formset.empty_form.option_d }}</div>
+                            </div>
+                            <label for="{{ question_formset.empty_form.correct_option.id_for_label }}">Correct answer</label>
+                            {{ question_formset.empty_form.correct_option }}
+                            <label>{{ question_formset.empty_form.DELETE }} Remove question</label>
+                        </div>
+                    </template>
+                    <button type="button" id="add-question">Add question</button>
+                </div>
+                <p class="editor-errors" id="editor-error" role="alert" hidden></p>
+                <button type="submit" id="save-path-item">{% if class_item.family_child_id %}Save lesson{% else %}Add task{% endif %}</button>
+                <button type="button" id="close-editor">Cancel</button>
+            </form>
+        </section>
+    {% endif %}
+
+    <div class="quest-path" id="quest-path">
+        {% if tasks %}
+            <svg class="quest-path__art" viewBox="0 0 100 700" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M50 0 C 50 70, 92 85, 80 160 S 18 245, 25 330 S 88 415, 75 500 S 18 610, 50 700"></path>
+            </svg>
+        {% endif %}
+        <ol class="quest-list" id="quest-list">
+            {% for task in tasks %}
+                <li class="quest-item" data-item-id="{{ task.id }}"{% if can_manage_path %} data-delete-url="{% url 'delete_path_item' class_item.id task.id %}" draggable="true"{% endif %}>
+                        {% if task.is_game %}
+                            <a class="quest-node" href="{% url 'class_game' class_item.id task.id %}">
+                        {% else %}
+                            <a class="quest-node{% if task.is_completed %} quest-node--complete{% endif %}" href="{% url 'task_detail' task.id %}">
+                        {% endif %}
+                            <span class="quest-node__circle" aria-hidden="true">{% if task.is_completed %}★{% elif task.is_game %}🎮{% else %}☆{% endif %}</span>
+                            <span class="quest-node__title">{{ forloop.counter }}. {{ task.title }}</span>
+                            <span class="quest-node__points">{% if task.is_game %}Game · {{ task.game.get_category_display }}{% elif task.is_test %}Test · {{ task.points }} points{% else %}Task · {{ task.points }} points{% endif %}</span>
+                        </a>
+                    {% if can_manage_path %}
+                        <div class="quest-node__controls" aria-label="Move {{ task.title }}">
+                            <button type="button" data-move="up" aria-label="Move {{ task.title }} up">↑</button>
+                            <button type="button" data-move="down" aria-label="Move {{ task.title }} down">↓</button>
+                        </div>
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ol>
+    </div>
+    {% if not tasks %}
+        <p class="course-empty">This class is ready for its first task. Tasks will appear here when they are added.</p>
+    {% endif %}
+    {% if can_manage_path %}
+        <div class="context-menu" id="path-context-menu" role="menu" hidden>
+            <button type="button" role="menuitem" data-add-type="task">Add task</button>
+            <button type="button" role="menuitem" data-add-type="test">Add test</button>
+            <button type="button" role="menuitem" data-add-type="game">Add game</button>
+            <button type="button" role="menuitem" id="delete-path-item" hidden>Delete task</button>
+        </div>
+        <form id="delete-path-item-form" method="post" hidden>
+            {% csrf_token %}
+        </form>
+        <form id="add-class-member-form" method="post" action="{% url 'add_class_member' class_item.id %}" hidden>
+            {% csrf_token %}
+            <input type="hidden" name="member_id" id="member-id">
+            <input type="hidden" name="role" id="member-role-value" value="student">
+        </form>
+        <form id="reorder-form" method="post" action="{% url 'reorder_path_items' class_item.id %}" hidden>
+            {% csrf_token %}
+        </form>
+        <script>
+            (() => {
+                const path = document.getElementById('quest-path');
+                const list = document.getElementById('quest-list');
+                const editor = document.getElementById('path-editor');
+                const typeInput = document.getElementById('item-type');
+                const contextMenu = document.getElementById('path-context-menu');
+                const titleField = document.getElementById('title-field');
+                const gameField = document.getElementById('game-field');
+                const questionsField = document.getElementById('questions-field');
+                const saveButton = document.getElementById('save-path-item');
+                const reorderForm = document.getElementById('reorder-form');
+                const deleteButton = document.getElementById('delete-path-item');
+                const deleteForm = document.getElementById('delete-path-item-form');
+                const memberManager = document.getElementById('member-manager');
+                const memberSearchForm = document.getElementById('member-search-form');
+                const memberSearchStatus = document.getElementById('member-search-status');
+                const memberSearchResults = document.getElementById('member-search-results');
+                const addMemberForm = document.getElementById('add-class-member-form');
+                let draggedItem = null;
+                let selectedPathItem = null;
+
+                function configureEditor(type) {
+                    typeInput.value = type;
+                    editor.hidden = false;
+                    titleField.hidden = type === 'game';
+                    gameField.hidden = type !== 'game';
+                    questionsField.hidden = type === 'game';
+                    saveButton.textContent = type === 'test' ? 'Add test' : type === 'game' ? 'Add game' : 'Add task';
+                    if (type === 'task') {
+                        document.getElementById('open-task-editor').focus();
+                    }
+                    editor.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }
+
+                async function saveOrder() {
+                    const token = reorderForm.querySelector('[name="csrfmiddlewaretoken"]').value;
+                    const body = new URLSearchParams();
+                    list.querySelectorAll('[data-item-id]').forEach((item) => {
+                        body.append('task_ids', item.dataset.itemId);
+                    });
+                    let saved = false;
+                    try {
+                        const response = await fetch(reorderForm.action, {
+                            method: 'POST',
+                            headers: { 'X-CSRFToken': token, 'Content-Type': 'application/x-www-form-urlencoded' },
+                            body: body.toString()
+                        });
+                        saved = response.ok;
+                    } catch (error) {
+                        console.error('Unable to save class path order.', error);
+                    }
+                    if (!saved) {
+                        window.alert('The path order could not be saved. The page will reload.');
+                        window.location.reload();
+                    }
+                }
+
+                document.getElementById('open-task-editor').addEventListener('click', () => configureEditor('task'));
+                document.getElementById('open-test-editor').addEventListener('click', () => configureEditor('test'));
+                document.getElementById('open-game-editor').addEventListener('click', () => configureEditor('game'));
+                document.getElementById('close-editor').addEventListener('click', () => { editor.hidden = true; });
+                document.getElementById('add-question').addEventListener('click', () => {
+                    const totalInput = document.getElementById('id_questions-TOTAL_FORMS');
+                    const index = Number(totalInput.value);
+                    const template = document.getElementById('empty-question-form').innerHTML.replaceAll('__prefix__', index);
+                    document.getElementById('question-forms').insertAdjacentHTML('beforeend', template);
+                    totalInput.value = index + 1;
+                });
+                document.getElementById('toggle-member-manager').addEventListener('click', (event) => {
+                    memberManager.hidden = !memberManager.hidden;
+                    event.currentTarget.setAttribute('aria-expanded', String(!memberManager.hidden));
+                    if (!memberManager.hidden) document.getElementById('member-search').focus();
+                });
+                memberSearchForm.addEventListener('submit', async (event) => {
+                    event.preventDefault();
+                    memberSearchStatus.textContent = 'Searching...';
+                    memberSearchResults.replaceChildren();
+                    try {
+                        const url = new URL(memberSearchForm.action, window.location.href);
+                        url.searchParams.set('query', document.getElementById('member-search').value.trim());
+                        const response = await fetch(url, {
+                            headers: { Accept: 'application/json' }
+                        });
+                        const contentType = response.headers.get('content-type') || '';
+                        if (response.redirected || !contentType.includes('application/json')) {
+                            if (response.redirected) {
+                                throw new Error('Your session may have expired. Reload the page and sign in, then try again.');
+                            }
+                            throw new Error(`Member search failed (HTTP ${response.status}). Please try again.`);
+                        }
+                        const result = await response.json();
+                        if (!response.ok) throw new Error(result.error || 'Member search failed.');
+                        if (!result.members.length) {
+                            memberSearchStatus.textContent = 'No accounts found for that email or username, or they are already in this class.';
+                            return;
+                        }
+                        memberSearchStatus.textContent = 'Select an account to add it to this class:';
+                        result.members.forEach((member) => {
+                            const listItem = document.createElement('li');
+                            const identity = document.createElement('p');
+                            const name = document.createElement('strong');
+                            const details = document.createElement('small');
+                            const addButton = document.createElement('button');
+                            name.textContent = member.name;
+                            details.textContent = `@${member.username} · ${member.email || 'No email'} · ${member.role}`;
+                            identity.append(name, document.createElement('br'), details);
+                            addButton.type = 'button';
+                            addButton.textContent = 'Add to class';
+                            addButton.addEventListener('click', () => {
+                                document.getElementById('member-id').value = member.id;
+                                document.getElementById('member-role-value').value = document.getElementById('member-role').value;
+                                addMemberForm.requestSubmit();
+                            });
+                            listItem.append(identity, addButton);
+                            memberSearchResults.append(listItem);
+                        });
+                    } catch (error) {
+                        memberSearchStatus.textContent = error.message;
+                    }
+                });
+
+                path.addEventListener('contextmenu', (event) => {
+                    event.preventDefault();
+                    const item = event.target.closest('[data-item-id]');
+                    selectedPathItem = item;
+                    deleteButton.hidden = !item;
+                    if (item) {
+                        deleteForm.action = item.dataset.deleteUrl;
+                    }
+                    contextMenu.hidden = false;
+                    contextMenu.style.left = `${Math.min(event.clientX, window.innerWidth - contextMenu.offsetWidth - 8)}px`;
+                    contextMenu.style.top = `${Math.min(event.clientY, window.innerHeight - contextMenu.offsetHeight - 8)}px`;
+                });
+                document.addEventListener('click', (event) => {
+                    if (!contextMenu.contains(event.target)) contextMenu.hidden = true;
+                });
+                contextMenu.querySelectorAll('[data-add-type]').forEach((button) => {
+                    button.addEventListener('click', () => {
+                        contextMenu.hidden = true;
+                        configureEditor(button.dataset.addType);
+                    });
+                });
+                deleteButton.addEventListener('click', () => {
+                    const title = selectedPathItem.querySelector('.quest-node__title').textContent.trim();
+                    contextMenu.hidden = true;
+                    if (window.confirm(`Delete "${title}" from this class? Its questions and completion records will also be removed.`)) {
+                        deleteForm.requestSubmit();
+                    }
+                });
+
+                list.addEventListener('click', async (event) => {
+                    const button = event.target.closest('[data-move]');
+                    if (!button) return;
+                    const item = button.closest('[data-item-id]');
+                    if (button.dataset.move === 'up' && item.previousElementSibling) {
+                        list.insertBefore(item, item.previousElementSibling);
+                    } else if (button.dataset.move === 'down' && item.nextElementSibling) {
+                        list.insertBefore(item.nextElementSibling, item);
+                    }
+                    await saveOrder();
+                });
+                list.addEventListener('dragstart', (event) => {
+                    draggedItem = event.target.closest('[data-item-id]');
+                    if (draggedItem) {
+                        draggedItem.classList.add('is-dragging');
+                        event.dataTransfer.effectAllowed = 'move';
+                    }
+                });
+                list.addEventListener('dragend', () => {
+                    if (draggedItem) draggedItem.classList.remove('is-dragging');
+                    draggedItem = null;
+                });
+                list.addEventListener('dragover', (event) => {
+                    event.preventDefault();
+                    const target = event.target.closest('[data-item-id]');
+                    if (!draggedItem || !target || target === draggedItem) return;
+                    const bounds = target.getBoundingClientRect();
+                    list.insertBefore(draggedItem, event.clientY < bounds.top + bounds.height / 2 ? target : target.nextElementSibling);
+                });
+                list.addEventListener('drop', async (event) => {
+                    event.preventDefault();
+                    await saveOrder();
+                });
+
+                if (!editor.hidden) configureEditor(typeInput.value);
+            })();
+        </script>
+    {% endif %}
+</main>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    .class-info-page { width: min(850px, 92%); margin: 36px auto 70px; color: #26352c; }
+    .class-info-card { padding: clamp(22px, 5vw, 38px); border-radius: 18px; background: white; box-shadow: 0 5px 18px rgba(0,0,0,.07); }
+    .class-info-card h1 { margin: 0 0 24px; color: #173d2a; font-size: clamp(2rem, 5vw, 2.8rem); }
+    .class-info-card h2 { margin: 0 0 8px; color: #1d7540; font-size: 1rem; }
+    .class-info-card p { margin: 0 0 24px; line-height: 1.65; white-space: pre-line; }
+    .class-info-meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 20px; }
+    .class-info-meta p { margin-bottom: 0; color: #617266; }
+</style>
+
+<main class="class-info-page">
+    {% include "class_tabs.html" with active_page="about" %}
+    <article class="class-info-card">
+        <h1>{{ class_item.name }}</h1>
+        <section>
+            <h2>Description</h2>
+            <p>{% if class_item.description %}{{ class_item.description }}{% else %}No class description has been added yet.{% endif %}</p>
+        </section>
+        <div class="class-info-meta">
+            <section>
+                <h2>Created by</h2>
+                <p>{% if class_item.creator %}{{ class_item.creator }}{% else %}Questly{% endif %}</p>
+            </section>
+            <section>
+                <h2>Created</h2>
+                <p>{{ class_item.created_at|date:"F j, Y, g:i a" }}</p>
+            </section>
+            <section>
+                <h2>Last updated</h2>
+                <p>{{ class_item.updated_at|date:"F j, Y" }}</p>
+            </section>
+        </div>
+    </article>
+</main>
+{% endblock %}

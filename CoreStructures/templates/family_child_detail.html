@@ -1,0 +1,139 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    .family-child { width: min(1000px, 92%); margin: 36px auto 70px; color: #26352c; }
+    .family-child h1, .family-child h2 { color: #173d2a; }
+    .family-child__panel { margin: 20px 0; padding: 22px; border: 1px solid #dfe7e1; border-radius: 16px; background: white; }
+    .family-child__panel h2 { margin-top: 0; }
+    .family-child__muted { color: #617266; }
+    .family-child__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+    .family-child__card { padding: 16px; border: 1px solid #e1e9e3; border-radius: 10px; background: #f8fbf9; }
+    .family-child__card p { color: #617266; }
+    .family-child__progress { height: 12px; overflow: hidden; border-radius: 99px; background: #e5ece7; }
+    .family-child__progress span { display: block; height: 100%; background: #2e9d57; }
+    .family-child__form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+    .family-child__form select, .family-child__form button { padding: 9px; border: 1px solid #bdcfc2; border-radius: 8px; font: inherit; }
+    .family-child__form button { border: 0; background: #2e9d57; color: white; font-weight: 700; cursor: pointer; }
+    .family-child__social { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid #e1e9e3; }
+    .family-child__actions { display: flex; flex-wrap: wrap; gap: 7px; }
+    .family-child__actions button { padding: 7px 10px; border: 1px solid #aebeb3; border-radius: 7px; background: white; color: #31523b; font: inherit; font-weight: 700; cursor: pointer; }
+</style>
+
+<main class="family-child">
+    <p><a href="{% url 'family_classes' %}">Back to Family Classes</a></p>
+    <header>
+        <h1>{{ child_profile.display_name|default:link.child.username }}</h1>
+        <p class="family-child__muted">@{{ link.child.username }}</p>
+    </header>
+
+    <section class="family-child__panel">
+        <h2>Profile</h2>
+        <p>{{ child_profile.bio|default:"No profile bio has been added." }}</p>
+        <p class="family-child__muted">You can view this profile. Profile details are managed by the child.</p>
+    </section>
+
+    <section class="family-child__panel">
+        <h2>Family classes</h2>
+        <p class="family-child__muted">You can edit family classes you created for {{ link.child.username }}. Their regular classes are not changed here.</p>
+        {% if family_classes %}
+            <div class="family-child__grid">
+                {% for class_item in family_classes %}
+                    <article class="family-child__card">
+                        <h3>{{ class_item.name }}</h3>
+                        {% if class_item.description %}<p>{{ class_item.description }}</p>{% endif %}
+                        <p>{{ class_item.completed_count }} / {{ class_item.task_count }} tasks completed · {{ class_item.progress }}%</p>
+                        <div class="family-child__progress" role="progressbar" aria-valuenow="{{ class_item.progress }}" aria-valuemin="0" aria-valuemax="100">
+                            <span style="width: {{ class_item.progress }}%"></span>
+                        </div>
+                        <p><a href="{% url 'class_detail' class_item.id %}">Open class</a></p>
+                        <form class="family-child__form" method="post" action="{% url 'add_family_class_task' class_item.id %}">
+                            {% csrf_token %}
+                            <label for="template-{{ class_item.id }}">Add a task</label>
+                            <select id="template-{{ class_item.id }}" name="template_id" required>
+                                <option value="">Choose a task</option>
+                                {% for template in task_templates %}
+                                    <option value="{{ template.id }}">{{ template.title }}</option>
+                                {% endfor %}
+                            </select>
+                            <button type="submit">Add task</button>
+                        </form>
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="family-child__muted">No family classes have been created yet.</p>
+        {% endif %}
+    </section>
+
+    <section class="family-child__panel">
+        <h2>Following</h2>
+        {% for person in following_profiles %}
+            <div class="family-child__social">
+                <span>{{ person.user.username }}</span>
+                <div class="family-child__actions">
+                    {% if person.pk in blocked_profile_ids %}
+                        <form method="post" action="{% url 'manage_child_social' link.id %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="username" value="{{ person.user.username }}">
+                            <input type="hidden" name="action" value="unblock">
+                            <button type="submit">Unblock</button>
+                        </form>
+                    {% else %}
+                        <form method="post" action="{% url 'manage_child_social' link.id %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="username" value="{{ person.user.username }}">
+                            <input type="hidden" name="action" value="unfollow">
+                            <button type="submit">Unfollow</button>
+                        </form>
+                        <form method="post" action="{% url 'manage_child_social' link.id %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="username" value="{{ person.user.username }}">
+                            <input type="hidden" name="action" value="block">
+                            <button type="submit">Block</button>
+                        </form>
+                    {% endif %}
+                </div>
+            </div>
+        {% empty %}
+            <p class="family-child__muted">Not following anyone.</p>
+        {% endfor %}
+    </section>
+
+    <section class="family-child__panel">
+        <h2>Followers</h2>
+        {% for person in follower_profiles %}
+            <div class="family-child__social">
+                <span>{{ person.user.username }}</span>
+                {% if person.pk not in blocked_profile_ids %}
+                    <form method="post" action="{% url 'manage_child_social' link.id %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="username" value="{{ person.user.username }}">
+                        <input type="hidden" name="action" value="block">
+                        <button type="submit">Block</button>
+                    </form>
+                {% endif %}
+            </div>
+        {% empty %}
+            <p class="family-child__muted">No followers.</p>
+        {% endfor %}
+    </section>
+
+    <section class="family-child__panel">
+        <h2>Blocked accounts</h2>
+        {% for person in blocked_profiles %}
+            <div class="family-child__social">
+                <span>{{ person.user.username }}</span>
+                <form method="post" action="{% url 'manage_child_social' link.id %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="username" value="{{ person.user.username }}">
+                    <input type="hidden" name="action" value="unblock">
+                    <button type="submit">Unblock</button>
+                </form>
+            </div>
+        {% empty %}
+            <p class="family-child__muted">No blocked accounts.</p>
+        {% endfor %}
+    </section>
+</main>
+{% endblock %}

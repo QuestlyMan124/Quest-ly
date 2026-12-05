@@ -1,0 +1,146 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+	.streak-page {
+		--streak-color: #e45b2b;
+		--streak-soft: #fff0e8;
+		width: min(900px, 100%);
+		margin: 0 auto;
+		color: #26352c;
+	}
+
+	.streak-page[data-theme="water"] { --streak-color: #197aa5; --streak-soft: #e7f5fb; }
+	.streak-page[data-theme="earth"] { --streak-color: #577344; --streak-soft: #edf3e7; }
+
+	.streak-header { margin: 8px 0 28px; text-align: center; }
+	.streak-header p { margin: 0; color: #617266; font-weight: 700; }
+	.streak-header h1 { margin: 6px 0 0; color: #173d2a; font-size: 2rem; }
+
+	.streak-week { padding: 28px 24px 30px; border-top: 4px solid var(--streak-color); background: #fff; }
+	.streak-week h2 { margin: 0; color: #173d2a; font-size: 1.2rem; }
+	.streak-week__days { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; margin-top: 28px; }
+	.streak-week__days::before { position: absolute; top: 20px; right: 7%; left: 7%; height: 3px; background: #d9e1db; content: ""; }
+	.streak-week__day { position: relative; display: grid; justify-items: center; gap: 8px; color: #65736a; }
+	.streak-week__marker { z-index: 1; display: grid; place-items: center; width: 42px; height: 42px; border: 3px solid #d9e1db; border-radius: 50%; background: #fff; color: transparent; }
+	.streak-week__day.is-complete .streak-week__marker { border-color: var(--streak-color); background: var(--streak-color); color: #fff; }
+	.streak-week__day.is-today { color: #173d2a; font-weight: 800; }
+	.streak-week__day.is-today .streak-week__marker { outline: 3px solid var(--streak-soft); outline-offset: 2px; }
+	.streak-week__weekday { font-size: 0.9rem; }
+	.streak-week__date { font-size: 0.8rem; }
+
+	.streak-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin-top: 20px; }
+	.streak-panel { min-width: 0; padding: 20px; border-top: 3px solid #2e9d57; background: #fff; }
+	.streak-panel h2 { margin: 0 0 16px; color: #173d2a; font-size: 1.15rem; }
+	.streak-total { display: flex; align-items: center; gap: 14px; }
+	.streak-total__icon { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--streak-soft); font-size: 1.8rem; }
+	.streak-total strong { display: block; color: var(--streak-color); font-size: 1.8rem; }
+	.streak-total span { color: #65736a; }
+	.streak-goal__countdown { margin: 0 0 10px; color: #26352c; font-weight: 700; }
+	.streak-goal__countdown strong { color: var(--streak-color); }
+	.streak-goal__progress { width: 100%; height: 14px; accent-color: var(--streak-color); }
+	.streak-goal__numbers { display: flex; justify-content: space-between; margin-top: 4px; color: #52645a; font-size: 0.85rem; font-weight: 700; }
+	.streak-theme-form { margin-top: 20px; }
+	.streak-theme-picker { min-width: 0; margin: 0; padding: 0; border: 0; }
+	.streak-theme-picker legend,
+	.streak-goal-form label { margin-bottom: 8px; color: #52645a; font-size: 0.9rem; font-weight: 700; }
+	.streak-theme-picker__choices { display: flex; gap: 10px; }
+	.streak-theme-choice { position: relative; display: grid; justify-items: center; gap: 5px; min-width: 58px; color: #52645a; font-size: 0.8rem; cursor: pointer; }
+	.streak-theme-choice input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+	.streak-theme-choice__icon { display: grid; place-items: center; width: 46px; height: 46px; border: 2px solid #cbd6ce; border-radius: 50%; background: #fff; font-size: 1.5rem; }
+	.streak-theme-choice input:checked + .streak-theme-choice__icon { border-color: var(--streak-color); background: var(--streak-soft); box-shadow: 0 0 0 2px var(--streak-color); }
+	.streak-theme-choice input:focus-visible + .streak-theme-choice__icon { outline: 3px solid #173d2a; outline-offset: 3px; }
+	.streak-goal-form select { box-sizing: border-box; width: 100%; min-height: 42px; padding: 8px 10px; border: 1px solid #b8c8bc; border-radius: 4px; background: #fff; color: #26352c; font: inherit; }
+	.streak-goal-form button { margin-top: 12px; padding: 10px 16px; border: 0; border-radius: 5px; background: var(--streak-color); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+	.streak-goal-form button:hover { filter: brightness(0.9); }
+	.streak-back { display: inline-block; margin-top: 22px; color: #1d7540; font-weight: 700; }
+
+	@media (max-width: 600px) {
+		.streak-week { padding: 22px 12px; }
+		.streak-week__days { gap: 2px; }
+		.streak-week__marker { width: 34px; height: 34px; }
+		.streak-week__days::before { top: 16px; }
+		.streak-details { grid-template-columns: 1fr; }
+	}
+</style>
+
+<section class="streak-page" data-theme="{{ profile_data.streak_theme }}">
+	<header class="streak-header">
+		<p>YOUR DAILY ADVENTURE</p>
+		<h1>Streak</h1>
+	</header>
+
+	<section class="streak-week" aria-labelledby="week-heading">
+		<h2 id="week-heading">Your week</h2>
+		<div class="streak-week__days">
+			{% for day in days %}
+				<div class="streak-week__day{% if day.is_complete %} is-complete{% endif %}{% if day.is_today %} is-today{% endif %}"{% if day.is_today %} aria-current="date"{% endif %}>
+					<span class="streak-week__weekday">{{ day.date|date:"D"|slice:":1" }}</span>
+					<span class="streak-week__marker" aria-hidden="true">{{ theme_icon }}</span>
+					<span class="streak-week__date">{{ day.date|date:"n/j" }}</span>
+				</div>
+			{% endfor %}
+		</div>
+	</section>
+
+	<div class="streak-details">
+		<section class="streak-panel" aria-labelledby="total-heading">
+			<h2 id="total-heading">Overall streak</h2>
+			<div class="streak-total">
+				<span class="streak-total__icon" aria-hidden="true">{{ theme_icon }}</span>
+				<div><strong>{{ profile_data.streak_count }}</strong><span>day{{ profile_data.streak_count|pluralize }}</span></div>
+			</div>
+		</section>
+
+		<section class="streak-panel streak-goal" aria-labelledby="goal-heading">
+			<h2 id="goal-heading">Streak goal</h2>
+			{% if profile_data.streak_goal_completed %}
+				<p class="streak-goal__countdown"><strong>Goal complete!</strong> Pick your next goal.</p>
+			{% else %}
+				<p class="streak-goal__countdown">{{ days_to_goal }} day{{ days_to_goal|pluralize }} left to your goal</p>
+				<progress class="streak-goal__progress" value="{{ profile_data.streak_count }}" max="{{ profile_data.streak_goal }}" aria-label="{{ profile_data.streak_count }} of {{ profile_data.streak_goal }} streak days"></progress>
+				<div class="streak-goal__numbers"><span>{{ profile_data.streak_count }} of {{ profile_data.streak_goal }} days</span><span>{{ goal_progress }}%</span></div>
+			{% endif %}
+			<form class="streak-theme-form" method="post" id="streak-theme-form">
+				{% csrf_token %}
+				<fieldset class="streak-theme-picker">
+					<legend>Choose your progress element</legend>
+					<div class="streak-theme-picker__choices" role="radiogroup" aria-label="Progress element">
+						<label class="streak-theme-choice" title="Fire">
+							<input type="radio" name="theme" value="fire" aria-label="Fire"{% if profile_data.streak_theme == "fire" %} checked{% endif %}>
+							<span class="streak-theme-choice__icon" aria-hidden="true">🔥</span><span>Fire</span>
+						</label>
+						<label class="streak-theme-choice" title="Water">
+							<input type="radio" name="theme" value="water" aria-label="Water"{% if profile_data.streak_theme == "water" %} checked{% endif %}>
+							<span class="streak-theme-choice__icon" aria-hidden="true">💧</span><span>Water</span>
+						</label>
+						<label class="streak-theme-choice" title="Earth">
+							<input type="radio" name="theme" value="earth" aria-label="Earth"{% if profile_data.streak_theme == "earth" %} checked{% endif %}>
+							<span class="streak-theme-choice__icon" aria-hidden="true">🌱</span><span>Earth</span>
+						</label>
+					</div>
+				</fieldset>
+			</form>
+			{% if profile_data.streak_goal_completed %}
+				<form class="streak-goal-form" method="post">
+					{% csrf_token %}
+					<label for="goal-increment">Add to your streak goal</label>
+					<select id="goal-increment" name="goal_increment" required>
+						<option value="25">25 days</option>
+						<option value="50">50 days</option>
+						<option value="75">75 days</option>
+						<option value="100">100 days</option>
+					</select>
+					<button type="submit">Set next goal</button>
+				</form>
+			{% endif %}
+		</section>
+	</div>
+	<a class="streak-back" href="{% url 'profile' %}">Back to profile</a>
+</section>
+<script>
+	document.querySelectorAll('#streak-theme-form input[name="theme"]').forEach((input) => {
+		input.addEventListener('change', () => input.form.requestSubmit());
+	});
+</script>
+{% endblock %}

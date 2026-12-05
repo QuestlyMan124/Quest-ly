@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    .members-page { width: min(850px, 92%); margin: 36px auto 70px; color: #26352c; }
+    .members-heading { margin-bottom: 24px; color: #173d2a; }
+    .members-heading h1 { margin: 0; font-size: clamp(2rem, 5vw, 2.8rem); }
+    .members-heading p { color: #617266; }
+    .members-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+    .members-list li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 20px; border: 1px solid #dfe7e1; border-radius: 12px; background: white; }
+    .members-list strong { color: #173d2a; }
+    .members-list span { color: #617266; }
+    .members-empty { padding: 30px; border-radius: 16px; background: #f8fbf9; color: #617266; text-align: center; }
+    .member-progress { margin-top: 12px; padding: 12px; border-radius: 9px; background: #f5f8f6; }
+    .member-progress p { margin: 6px 0; color: #617266; }
+    .member-progress ul { margin: 8px 0 0; padding-left: 20px; color: #617266; }
+</style>
+
+<main class="members-page">
+    {% include "class_tabs.html" with active_page="members" %}
+    <header class="members-heading">
+        <h1>Members</h1>
+        <p>People who can access {{ class_item.name }}.</p>
+    </header>
+    {% if members %}
+        <ul class="members-list" aria-label="Class members">
+            {% for member in members %}
+                <li>
+                    <strong>{% if member.detail_url %}<a href="{{ member.detail_url }}">{{ member.name }}</a>{% else %}{{ member.name }}{% endif %}</strong>
+                    <span>{{ member.role }}</span>
+                    {% if member.family_progress %}
+                        <section class="member-progress" aria-label="Progress report for {{ member.name }}">
+                            <strong>Progress report</strong>
+                            <p>{{ member.family_progress.completed_tasks }} / {{ member.family_progress.learning_task_count }} lessons completed · {{ member.family_progress.progress }}%</p>
+                            <p>Points: {{ member.family_progress.completed_points }} / {{ member.family_progress.total_points }}</p>
+                            <ul>
+                                {% for task in member.family_progress.tasks %}
+                                    {% if not task.is_game %}
+                                        <li>{{ task.title }} — {% if task.is_completed %}Complete{% else %}Not completed{% endif %}</li>
+                                    {% endif %}
+                                {% empty %}
+                                    <li>No lessons have been added to this class yet.</li>
+                                {% endfor %}
+                            </ul>
+                        </section>
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p class="members-empty">No members have been added to this class yet.</p>
+    {% endif %}
+</main>
+{% endblock %}

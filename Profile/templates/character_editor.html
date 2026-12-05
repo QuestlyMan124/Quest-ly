@@ -1,0 +1,192 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    .character-editor {
+        width: min(620px, 100%);
+        margin: 0 auto;
+    }
+
+    .character-editor__card {
+        padding: 24px;
+        border: 1px solid #d5e2d8;
+        border-top: 4px solid #ff8c1a;
+        border-radius: 8px;
+        background: #fff;
+        box-shadow: 0 12px 28px rgba(31, 70, 46, 0.1);
+    }
+
+    .character-editor__back {
+        color: #1d7540;
+        font-weight: 700;
+        text-decoration: none;
+    }
+
+    .character-editor header {
+        margin: 18px 0 24px;
+        text-align: center;
+    }
+
+    .character-editor h1 {
+        margin: 4px 0 0;
+        color: #173d2a;
+        font-size: 2rem;
+    }
+
+    .profile-page__eyebrow {
+        margin: 0;
+        color: #53755f;
+        font-size: 0.75rem;
+        font-weight: 800;
+        letter-spacing: 0.12em;
+    }
+
+    .character-editor__form {
+        display: grid;
+        gap: 20px;
+    }
+
+    .avatar-choices {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 10px;
+        margin: 0;
+        padding: 0;
+        border: 0;
+    }
+
+    .avatar-choices legend {
+        margin-bottom: 12px;
+        color: #173d2a;
+        font-weight: 700;
+    }
+
+    .avatar-choice {
+        display: grid;
+        justify-items: center;
+        gap: 7px;
+        padding: 10px 4px;
+        border: 1px solid #d5e2d8;
+        border-radius: 6px;
+        color: #35493b;
+        cursor: pointer;
+    }
+
+    .avatar-choice:has(input:checked) {
+        border-color: #2e9d57;
+        background: #eff8f1;
+        box-shadow: inset 0 0 0 1px #2e9d57;
+    }
+
+    .avatar-choice input {
+        accent-color: #2e9d57;
+    }
+
+    .avatar-choice__art {
+        display: grid;
+        place-items: center;
+        width: 58px;
+        height: 58px;
+        border-radius: 50%;
+        font-size: 2rem;
+        line-height: 1;
+    }
+
+    .editor-field {
+        display: grid;
+        gap: 7px;
+    }
+
+    .editor-field label {
+        color: #173d2a;
+        font-weight: 700;
+    }
+
+    .editor-field input,
+    .editor-field textarea {
+        box-sizing: border-box;
+        width: 100%;
+        padding: 11px 12px;
+        border: 1px solid #b8c9bc;
+        border-radius: 5px;
+        color: #202b23;
+        font: inherit;
+    }
+
+    .editor-field textarea {
+        resize: vertical;
+    }
+
+    .character-editor__form > .character-edit-button {
+        justify-self: start;
+    }
+
+    .character-edit-button {
+        display: inline-block;
+        padding: 11px 20px;
+        border: 0;
+        border-radius: 6px;
+        background: #2e9d57;
+        color: #fff;
+        font: inherit;
+        font-weight: 700;
+        text-decoration: none;
+        cursor: pointer;
+    }
+
+    .character-edit-button:hover {
+        background: #1d7540;
+    }
+
+    @media (max-width: 600px) {
+        .character-editor__card {
+            padding: 20px 16px;
+        }
+
+        .avatar-choices {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+</style>
+
+<section class="character-editor">
+    <div class="character-editor__card">
+        <a class="character-editor__back" href="{% url 'profile' %}">&larr; Back to profile</a>
+        <header>
+            <p class="profile-page__eyebrow">MAKE IT YOURS</p>
+            <h1>Character editor</h1>
+        </header>
+
+        <form method="post" class="character-editor__form">
+            {% csrf_token %}
+            <fieldset class="avatar-choices">
+                <legend>Choose your character</legend>
+                {% for choice in form.avatar %}
+                    <label class="avatar-choice">
+                        {{ choice.tag }}
+                        <span class="avatar-choice__art avatar-choice__art--{{ choice.data.value }}" role="img" aria-label="{{ choice.choice_label }}">
+                            {% if choice.data.value == "fox" %}🦊
+                            {% elif choice.data.value == "dragon" %}🐉
+                            {% elif choice.data.value == "star" %}🌟
+                            {% else %}🧭{% endif %}
+                        </span>
+                        <span>{{ choice.choice_label }}</span>
+                    </label>
+                {% endfor %}
+            </fieldset>
+
+            <div class="editor-field">
+                <label for="{{ form.display_name.id_for_label }}">Display name</label>
+                {{ form.display_name }}
+                {{ form.display_name.errors }}
+            </div>
+            <div class="editor-field">
+                <label for="{{ form.bio.id_for_label }}">About you</label>
+                {{ form.bio }}
+                {{ form.bio.errors }}
+            </div>
+            <button class="character-edit-button" type="submit">Save character</button>
+        </form>
+    </div>
+</section>
+{% endblock %}

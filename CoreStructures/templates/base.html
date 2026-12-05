@@ -1,0 +1,125 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Questly</title>
+    <link rel="stylesheet" href="{% static 'styles.css' %}">
+</head>
+<body>
+    <header class="topbar">
+        <button class="menu-toggle" aria-label="Toggle navigation" aria-expanded="false">
+            <span></span>
+            <span></span>
+            <span></span>
+        </button>
+
+        <aside class="sidebar-panel" id="sidebar-panel">
+            <a href="{% url 'home' %}" class="nav-button">Home</a>
+            <a href="{% url 'games' %}" class="nav-button">Games</a>
+            {% if user.is_authenticated %}
+                <a href="{% url 'class_list' %}" class="nav-button">Classes</a>
+                {% if user.profile.user_type == 'parent' %}
+                    <a href="{% url 'family_classes' %}" class="nav-button">Family classes</a>
+                {% elif user.profile.user_type == 'student' %}
+                    <a href="{% url 'family_classes' %}" class="nav-button">Family classes</a>
+                {% endif %}
+                <a href="{% url 'profile' %}" class="nav-button">Profile</a>
+                <a href="{% url 'leaderboard' %}" class="nav-button">Leaderboard</a>
+                <a href="{% url 'about' %}" class="nav-button">About</a>
+                <button type="button" class="nav-button logout-trigger">Logout</button>
+            {% else %}
+                <a href="{% url 'login' %}" class="nav-button">Login</a>
+                <a href="{% url 'register' %}" class="nav-button">Register</a>
+            {% endif %}
+        </aside>
+
+        <div class="brand">Questly</div>
+
+        <nav class="nav-links">
+            <a href="{% url 'home' %}" class="nav-button">Home</a>
+            {% if user.is_authenticated %}
+                <a href="{% url 'class_list' %}" class="nav-button">Classes</a>
+                {% if user.profile.user_type == 'parent' %}
+                    <a href="{% url 'family_classes' %}" class="nav-button">Family classes</a>
+                {% elif user.profile.user_type == 'student' %}
+                    <a href="{% url 'family_classes' %}" class="nav-button">Family classes</a>
+                {% endif %}
+                <a href="{% url 'profile' %}" class="nav-button">Profile</a>
+                <button type="button" class="nav-button logout-trigger">Logout</button>
+            {% else %}
+                <a href="{% url 'login' %}" class="nav-button">Login</a>
+                <a href="{% url 'register' %}" class="nav-button">Register</a>
+            {% endif %}
+        </nav>
+    </header>
+
+    <main class="content {% block content_class %}{% endblock %}">
+        {% if messages %}
+            <div class="site-messages" role="status">
+                {% for message in messages %}<p>{{ message }}</p>{% endfor %}
+            </div>
+        {% endif %}
+        {% block content %}
+        {% endblock %}
+    </main>
+
+    <div id="logout-modal" class="logout-overlay hidden" aria-hidden="true">
+        <div class="logout-modal-box" role="dialog" aria-modal="true" aria-labelledby="logout-title">
+            <h2 id="logout-title">Logout</h2>
+            <p>Are you sure you want to log out?</p>
+
+            <form method="post" action="{% url 'logout' %}">
+                {% csrf_token %}
+                <div class="logout-actions">
+                    <button type="submit" class="logout-confirm">Yes, log me out</button>
+                    <button type="button" class="logout-cancel">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const menuToggle = document.querySelector('.menu-toggle');
+        const sidebarPanel = document.getElementById('sidebar-panel');
+        const logoutModal = document.getElementById('logout-modal');
+        const logoutTriggers = document.querySelectorAll('.logout-trigger');
+        const logoutCancel = document.querySelector('.logout-cancel');
+
+        logoutTriggers.forEach((button) => {
+            button.addEventListener('click', () => {
+                logoutModal.classList.remove('hidden');
+                logoutModal.setAttribute('aria-hidden', 'false');
+            });
+        });
+
+        logoutCancel.addEventListener('click', () => {
+            logoutModal.classList.add('hidden');
+            logoutModal.setAttribute('aria-hidden', 'true');
+        });
+
+        logoutModal.addEventListener('click', (event) => {
+            if (event.target === logoutModal) {
+                logoutModal.classList.add('hidden');
+                logoutModal.setAttribute('aria-hidden', 'true');
+            }
+        });
+
+        if (menuToggle) {
+            menuToggle.addEventListener('click', () => {
+                const isOpen = !sidebarPanel.classList.contains('open');
+                sidebarPanel.classList.toggle('open', isOpen);
+                menuToggle.setAttribute('aria-expanded', String(isOpen));
+            });
+        }
+
+        document.addEventListener('click', (event) => {
+            if (!event.target.closest('.menu-toggle') && !event.target.closest('.sidebar-panel')) {
+                sidebarPanel.classList.remove('open');
+                menuToggle.setAttribute('aria-expanded', 'false');
+            }
+        });
+    </script>
+</body>
+</html>

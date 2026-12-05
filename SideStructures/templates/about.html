@@ -1,0 +1,182 @@
+{% extends 'base.html' %}
+
+{% block content_class %}about-layout{% endblock %}
+
+{% block content %}
+    <style>
+        .content.about-layout {
+            min-height: calc(100vh - 68px);
+            padding: clamp(12px, 2vw, 28px);
+            box-sizing: border-box;
+            align-items: stretch;
+        }
+
+        .about-page {
+            display: flex;
+            flex: 1;
+            flex-direction: column;
+            gap: clamp(14px, 2vw, 24px);
+            width: 100%;
+            max-width: none;
+            margin: 0;
+            color: #263248;
+        }
+
+        .about-header {
+            flex-shrink: 0;
+            padding: clamp(32px, 7vw, 72px) 24px;
+            border-radius: 28px;
+            color: white;
+            text-align: center;
+            background: linear-gradient(120deg, {{ about_content.header_start_color }}, {{ about_content.header_end_color }});
+            box-shadow: 0 18px 38px rgba(58, 42, 111, 0.2);
+        }
+
+        .about-header h1 {
+            margin: 0 0 12px;
+            font-size: clamp(2.2rem, 6vw, 4rem);
+        }
+
+        .about-header p {
+            max-width: 680px;
+            margin: 0 auto;
+            font-size: clamp(1rem, 2.2vw, 1.25rem);
+            line-height: 1.65;
+        }
+
+        .about-stats {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 18px;
+            margin: 0;
+        }
+
+        .about-stat {
+            padding: 24px 18px;
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.8);
+            box-shadow: 0 10px 26px rgba(36, 48, 70, 0.1);
+            text-align: center;
+        }
+
+        .about-stat strong {
+            display: block;
+            color: #654bd4;
+            font-size: clamp(2rem, 5vw, 3rem);
+            line-height: 1.1;
+        }
+
+        .about-stat span {
+            display: block;
+            margin-top: 10px;
+            font-weight: 700;
+        }
+
+        .about-stat small {
+            display: block;
+            margin-top: 5px;
+            color: #647087;
+        }
+
+        .about-sections {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 24px;
+        }
+
+        .about-section {
+            min-width: 0;
+            padding: 24px;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.78);
+            box-shadow: 0 10px 26px rgba(36, 48, 70, 0.08);
+        }
+
+        .about-section h2 {
+            margin: 0 0 12px;
+            font-size: 1.4rem;
+        }
+
+        .about-section p {
+            margin: 0;
+            line-height: 1.7;
+            white-space: pre-line;
+        }
+
+        .about-present {
+            border-top: 6px solid #2eaa68;
+        }
+
+        .about-present h2 {
+            color: #21834e;
+        }
+
+        .about-future {
+            border-top: 6px solid #ef9b31;
+        }
+
+        .about-future h2 {
+            color: #b86a12;
+        }
+
+        .about-why {
+            border-top: 6px solid #438bd8;
+        }
+
+        .about-why h2 {
+            color: #2869b0;
+        }
+
+        @media (max-width: 760px) {
+            .content.about-layout {
+                min-height: calc(100vh - 66px);
+            }
+
+            .about-stats,
+            .about-sections {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+
+    <main class="about-page">
+        <header class="about-header">
+            <h1>{{ about_content.heading }}</h1>
+            <p>{{ about_content.intro }}</p>
+        </header>
+
+        <section class="about-stats" aria-label="Questly community statistics">
+            <article class="about-stat">
+                <strong>{{ registered_count }}</strong>
+                <span>People registered</span>
+                <small>All-time community</small>
+            </article>
+            <article class="about-stat">
+                <strong>{{ active_count }}</strong>
+                <span>People who used Questly</span>
+                <small>Logged in during {{ calendar_year }}</small>
+            </article>
+            <article class="about-stat">
+                <strong>{{ new_register_count }}</strong>
+                <span>New registrations</span>
+                <small>Joined during {{ calendar_year }}</small>
+            </article>
+        </section>
+
+        <section class="about-sections" aria-label="About Questly">
+            <article class="about-section about-present">
+                <h2>Present</h2>
+                <p>{{ about_content.present_paragraph }}</p>
+            </article>
+            <article class="about-section about-future">
+                <h2>Future</h2>
+                <p>{{ about_content.future_paragraph }}</p>
+            </article>
+            <article class="about-section about-why">
+                <h2>Why it matters</h2>
+                <p>{{ about_content.why_it_matters_paragraph }}</p>
+            </article>
+        </section>
+    </main>
+{% endblock %}

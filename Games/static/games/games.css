@@ -1,0 +1,229 @@
+.games-page {
+    padding: 28px 20px 48px;
+}
+
+.games-shell {
+    width: min(1100px, 100%);
+    margin: 0 auto;
+}
+
+.games-heading {
+    margin: 12px 0 28px;
+    text-align: center;
+}
+
+.games-heading h1 {
+    margin: 4px 0 8px;
+    color: #1b4331;
+    font-size: clamp(2.25rem, 5vw, 3.5rem);
+}
+
+.games-heading p {
+    margin: 0;
+    color: #52645a;
+}
+
+.games-heading .games-eyebrow {
+    color: #2e9d57;
+    font-size: 0.82rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.games-search {
+    display: flex;
+    gap: 10px;
+    width: min(620px, 100%);
+    margin: 0 auto 30px;
+}
+
+.games-search input {
+    min-width: 0;
+    flex: 1;
+    padding: 13px 16px;
+    border: 1px solid #cbd5ce;
+    border-radius: 10px;
+    font: inherit;
+}
+
+.games-search button,
+.game-action {
+    border: 0;
+    border-radius: 10px;
+    background: #2e9d57;
+    color: #fff;
+    font: inherit;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.games-search button {
+    padding: 0 20px;
+    cursor: pointer;
+}
+
+.games-search button:hover,
+.game-action:hover {
+    background: #247c45;
+}
+
+.category-section {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 28px;
+}
+
+.category-list {
+    display: flex;
+    flex: 1;
+    gap: 10px;
+    overflow-x: auto;
+    padding: 5px 2px 12px;
+    scrollbar-width: thin;
+    scroll-behavior: smooth;
+}
+
+.category-chip {
+    flex: 0 0 auto;
+    padding: 10px 17px;
+    border: 1px solid #cbd5ce;
+    border-radius: 999px;
+    background: #fff;
+    color: #294635;
+    font-weight: 700;
+    text-decoration: none;
+    transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.category-chip:hover,
+.category-chip.is-selected {
+    border-color: #2e9d57;
+    background: #2e9d57;
+    color: #fff;
+}
+
+.category-arrow {
+    width: 40px;
+    height: 40px;
+    flex: 0 0 40px;
+    border: 1px solid #d6e2d9;
+    border-radius: 50%;
+    background: #fff;
+    color: #1b4331;
+    font-size: 1.7rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.category-arrow:hover {
+    background: #eaf5ed;
+}
+
+.games-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
+    gap: 18px;
+}
+
+.game-card {
+    display: flex;
+    min-height: 190px;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 22px;
+    border: 1px solid #e0e9e2;
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 8px 22px rgba(35, 75, 48, 0.07);
+}
+
+.game-category {
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: #eaf5ed;
+    color: #247c45;
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.game-card h2 {
+    margin: 15px 0 8px;
+    color: #1f2937;
+    font-size: 1.35rem;
+}
+
+.game-card p {
+    margin: 0 0 18px;
+    color: #52645a;
+    line-height: 1.5;
+}
+
+.game-action {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+    margin-top: auto;
+    padding: 10px 14px;
+}
+
+.game-coming-soon {
+    margin-top: auto;
+    color: #728078;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.games-empty {
+    padding: 46px 20px;
+    border: 1px dashed #b9c9bd;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.65);
+    text-align: center;
+}
+
+.games-empty h2 {
+    margin: 0 0 10px;
+    color: #1b4331;
+}
+
+.games-empty p {
+    margin: 0 0 16px;
+    color: #52645a;
+}
+
+.games-empty a {
+    color: #247c45;
+    font-weight: 700;
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    clip-path: inset(50%);
+}
+
+@media (max-width: 520px) {
+    .games-page {
+        padding: 20px 14px 36px;
+    }
+
+    .category-section {
+        gap: 6px;
+    }
+
+    .category-arrow {
+        width: 34px;
+        height: 34px;
+        flex-basis: 34px;
+    }
+
+    .games-search button {
+        padding: 0 14px;
+    }
+}

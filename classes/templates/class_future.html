@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    .future-page { width: min(850px, 92%); margin: 36px auto 70px; color: #26352c; }
+    .future-heading { margin-bottom: 24px; color: #173d2a; }
+    .future-heading h1 { margin: 0; font-size: clamp(2rem, 5vw, 2.8rem); }
+    .future-heading p { color: #617266; }
+    .future-map { display: flex; flex-direction: column; align-items: center; gap: 0; }
+    .future-stop { position: relative; width: min(480px, 82%); padding: 20px 24px; border: 1px solid #d7e8da; border-radius: 16px; background: white; box-shadow: 0 5px 15px rgba(0,0,0,.06); text-align: center; }
+    .future-stop h2 { margin: 0; color: #1d7540; font-size: 1.2rem; }
+    .future-stop p { margin: 6px 0 0; color: #617266; }
+    .future-connector { width: 4px; height: 38px; background: #b7d9bf; }
+    .future-empty { padding: 30px; border-radius: 16px; background: #f8fbf9; color: #617266; text-align: center; }
+    .future-editor { margin: 24px 0; padding: 20px; border: 1px solid #dfe7e1; border-radius: 14px; background: white; }
+    .future-editor label { display: block; margin-bottom: 8px; color: #173d2a; font-weight: 700; }
+    .future-options { display: grid; gap: 8px; }
+    .future-option { display: flex !important; align-items: center; gap: 8px; margin: 0 !important; padding: 10px; border-radius: 8px; background: #f5f8f6; color: #26352c !important; }
+    .future-option input { margin: 0; }
+    .future-editor p { color: #617266; }
+    .future-editor button { padding: 10px 15px; border: 0; border-radius: 9px; background: #237d46; color: white; font: inherit; font-weight: 700; cursor: pointer; }
+</style>
+
+<main class="future-page">
+    {% include "class_tabs.html" with active_page="future" %}
+    <header class="future-heading">
+        <h1>Future page</h1>
+        <p>See which classes this one builds toward.</p>
+    </header>
+    {% if can_manage_future %}
+        <form class="future-editor" method="post">
+            {% csrf_token %}
+            <p><strong>Assign future classes to {{ class_item.family_child.username }}</strong></p>
+            <div class="future-options">
+                {% for future_option in future_options %}
+                    <label class="future-option">
+                        <input type="checkbox" name="future_class_ids" value="{{ future_option.id }}"{% if future_option.id in selected_future_class_ids %} checked{% endif %}>
+                        {% if future_option.group %}{{ future_option.group.name }} · {% endif %}{{ future_option.name }}
+                    </label>
+                {% empty %}
+                    <p>No student classes are available to assign.</p>
+                {% endfor %}
+            </div>
+            <p>Select one or more classes. Assigned classes are added to the child's classes and appear after this class. Removing a class here does not remove their class access.</p>
+            <button type="submit">Save future classes</button>
+        </form>
+    {% endif %}
+    {% if future_classes %}
+        <div class="future-map" aria-label="Future class map">
+            <article class="future-stop">
+                <h2>{{ class_item.name }}</h2>
+                <p>Current class</p>
+            </article>
+            {% for future_class in future_classes %}
+                <div class="future-connector" aria-hidden="true"></div>
+                <article class="future-stop">
+                    {% if future_class.group %}<p>{{ future_class.group.name }}</p>{% endif %}
+                    <h2>
+                        {% if class_item.family_child_id == user.id %}
+                            <a href="{% url 'class_detail' future_class.id %}">{{ future_class.name }}</a>
+                        {% else %}
+                            {{ future_class.name }}
+                        {% endif %}
+                    </h2>
+                    <p>Builds on {{ class_item.name }}</p>
+                </article>
+            {% endfor %}
+        </div>
+    {% else %}
+        <p class="future-empty">No future classes have been added to this map yet.</p>
+    {% endif %}
+</main>
+{% endblock %}

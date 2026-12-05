@@ -1,0 +1,318 @@
+.race-page {
+    padding: 20px 18px 52px;
+}
+
+.race-shell {
+    width: min(1000px, 100%);
+    margin: 0 auto;
+}
+
+.race-back {
+    color: #247c45;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.race-heading {
+    margin: 14px 0 22px;
+    text-align: center;
+}
+
+.race-heading h1 {
+    margin: 4px 0 8px;
+    color: #1b4331;
+    font-size: clamp(2rem, 5vw, 3rem);
+}
+
+.race-heading p {
+    margin: 0;
+    color: #52645a;
+}
+
+.race-heading .race-eyebrow,
+.race-eyebrow {
+    color: #2e9d57;
+    font-size: 0.82rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.race-dashboard {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.race-stat {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 5px;
+    padding: 12px 16px;
+    border: 1px solid #dce8df;
+    border-radius: 12px;
+    background: #fff;
+}
+
+.race-stat-label {
+    color: #52645a;
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.race-stat strong {
+    color: #1b4331;
+    font-size: 1.35rem;
+}
+
+.race-stat strong small,
+.race-stat-label small {
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+.downforce-meter {
+    height: 8px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: #e8eee9;
+}
+
+.downforce-meter span {
+    display: block;
+    width: 0;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #7acb67, #25884a);
+    transition: width 0.15s ease;
+}
+
+.race-track {
+    position: relative;
+    overflow: hidden;
+    border: 4px solid #1b4331;
+    border-radius: 16px;
+    background: #b4d9ed;
+    box-shadow: 0 12px 30px rgba(35, 75, 48, 0.16);
+}
+
+#race-canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.race-start-screen {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(11, 35, 25, 0.63);
+    color: #fff;
+    text-align: center;
+}
+
+.race-start-screen[hidden] {
+    display: none;
+}
+
+.race-start-screen h2 {
+    margin: 0 0 10px;
+    font-size: clamp(1.5rem, 4vw, 2.2rem);
+}
+
+.race-start-screen p {
+    margin: 0 0 20px;
+    line-height: 1.7;
+}
+
+.race-start-screen kbd {
+    display: inline-block;
+    min-width: 24px;
+    padding: 2px 6px;
+    border: 1px solid rgba(255, 255, 255, 0.7);
+    border-radius: 5px;
+    font: inherit;
+}
+
+.race-button,
+.race-touch-controls button {
+    border: 0;
+    border-radius: 9px;
+    background: #2e9d57;
+    color: #fff;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.race-button {
+    padding: 12px 20px;
+}
+
+.race-button:hover,
+.race-touch-controls button:hover {
+    background: #247c45;
+}
+
+.race-button:focus-visible,
+.race-touch-controls button:focus-visible,
+.race-answer input:focus-visible {
+    outline: 3px solid #f2bd45;
+    outline-offset: 3px;
+}
+
+.race-track-caption {
+    position: absolute;
+    right: 12px;
+    bottom: 10px;
+    left: 12px;
+    margin: 0;
+    color: #fff;
+    font-size: 0.84rem;
+    font-weight: 700;
+    pointer-events: none;
+    text-align: center;
+    text-shadow: 0 1px 4px #000;
+}
+
+.race-touch-controls {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 14px;
+}
+
+.race-touch-controls button {
+    min-width: 62px;
+    min-height: 46px;
+    padding: 8px 14px;
+    touch-action: none;
+}
+
+.race-instructions {
+    margin: 10px 0 30px;
+    color: #52645a;
+    font-size: 0.9rem;
+    text-align: center;
+}
+
+.race-quiz {
+    padding: clamp(20px, 5vw, 36px);
+    border: 1px solid #dce8df;
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 8px 22px rgba(35, 75, 48, 0.07);
+}
+
+.race-quiz[hidden] {
+    display: none;
+}
+
+.race-quiz h2 {
+    margin: 6px 0 20px;
+    color: #1b4331;
+    font-size: clamp(1.3rem, 3.5vw, 1.8rem);
+}
+
+.race-quiz fieldset {
+    display: grid;
+    gap: 10px;
+    margin: 0 0 18px;
+    padding: 0;
+    border: 0;
+}
+
+.race-quiz legend {
+    margin-bottom: 12px;
+    color: #52645a;
+    font-weight: 700;
+}
+
+.race-answer {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 15px;
+    border: 1px solid #dce8df;
+    border-radius: 10px;
+    cursor: pointer;
+    line-height: 1.4;
+}
+
+.race-answer:has(input:checked) {
+    border-color: #2e9d57;
+    background: #eff8f1;
+}
+
+.answer-letter {
+    display: grid;
+    width: 28px;
+    height: 28px;
+    flex: 0 0 28px;
+    place-items: center;
+    border-radius: 50%;
+    background: #eaf5ed;
+    color: #247c45;
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.race-feedback {
+    margin: 16px 0 0;
+    color: #1b4331;
+    font-weight: 700;
+}
+
+.race-feedback:empty {
+    display: none;
+}
+
+.race-button-secondary {
+    margin-top: 14px;
+    background: #eaf5ed;
+    color: #1b4331;
+}
+
+.race-button-secondary:hover {
+    background: #d9eddf;
+}
+
+.race-button[hidden] {
+    display: none;
+}
+
+@media (max-width: 600px) {
+    .race-page {
+        padding: 16px 12px 36px;
+    }
+
+    .race-dashboard {
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+    }
+
+    .race-downforce {
+        grid-row: 2;
+        grid-column: 1 / -1;
+    }
+
+    .race-stat {
+        padding: 10px 12px;
+    }
+
+    .race-touch-controls {
+        gap: 7px;
+    }
+
+    .race-touch-controls button {
+        min-width: 0;
+        flex: 1;
+        padding: 8px;
+    }
+}

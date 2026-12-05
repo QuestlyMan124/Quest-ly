@@ -1,0 +1,141 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    .classes-page { width: min(1100px, 92%); margin: 40px auto; color: #26352c; }
+    .classes-header { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 28px; }
+    .classes-header h1 { margin: 0; color: #173d2a; }
+    .manage-btn, .class-link {
+        display: inline-block; padding: 11px 16px; border-radius: 10px;
+        background: #2e9d57; color: white; font-weight: 700; text-decoration: none;
+    }
+    .group-list { display: flex; flex-direction: column; gap: 22px; }
+    .group-panel { padding: 22px; border: 1px solid #dfe7e1; border-radius: 18px; background: white; }
+    .group-panel h2 { margin: 0 0 16px; color: #173d2a; }
+    .class-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
+    .class-card { padding: 18px; border: 1px solid #dfe7e1; border-radius: 14px; background: #f8fbf9; }
+    .class-card h3 { margin: 0 0 8px; color: #173d2a; }
+    .class-card p { color: #617266; }
+    .class-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .class-actions form { margin: 0; }
+    .class-actions button { padding: 8px 10px; border: 1px solid #aebeb3; border-radius: 8px; background: white; color: #31523b; font: inherit; font-weight: 700; cursor: pointer; }
+    .class-actions .delete-class-button { border-color: #b7433f; color: #a12d28; }
+    .class-context { margin: 0 0 12px; color: #617266; }
+    .empty-state { padding: 70px 24px; border-radius: 18px; background: #f8fbf9; text-align: center; }
+    .empty-state h2 { margin-top: 0; color: #173d2a; }
+    .empty-state p { color: #617266; }
+    @media (max-width: 600px) {
+        .classes-header { align-items: flex-start; flex-direction: column; }
+    }
+</style>
+
+<main class="classes-page">
+    <header class="classes-header">
+        <h1>My classes</h1>
+        {% if user.is_authenticated and user.profile.user_type == 'teacher' %}
+            <a href="{% url 'create_class' %}" class="manage-btn">Create class</a>
+        {% endif %}
+        <a href="{% url 'manage_classes' %}" class="manage-btn">Choose classes</a>
+    </header>
+
+    {% if classes %}
+        <div class="group-list">
+            {% if private_classes %}
+                <section class="group-panel" aria-labelledby="private-classes-heading">
+                    <h2 id="private-classes-heading">Private classes</h2>
+                    <div class="class-grid">
+                        {% for class_item in private_classes %}
+                            <article class="class-card">
+                                <h3>{{ class_item.name }}</h3>
+                                {% if class_item.teacher %}<p>Teacher: {{ class_item.teacher }}</p>{% endif %}
+                                <a class="class-link" href="{% url 'class_detail' class_item.id %}">Open class</a>
+                                <div class="class-actions">
+                                    {% if class_item.id in can_leave_class_ids %}
+                                        <form method="post" action="{% url 'remove_class' class_item.id %}" onsubmit="return confirm('Remove this class from your classes?');">
+                                            {% csrf_token %}
+                                            <button type="submit">Remove from my classes</button>
+                                        </form>
+                                    {% endif %}
+                                    {% if class_item.id in can_delete_class_ids %}
+                                        <form method="post" action="{% url 'delete_class' class_item.id %}" onsubmit="return confirm('Delete this class for everyone? This cannot be undone.');">
+                                            {% csrf_token %}
+                                            <button class="delete-class-button" type="submit">Delete class for everyone</button>
+                                        </form>
+                                    {% endif %}
+                                </div>
+                            </article>
+                        {% endfor %}
+                    </div>
+                </section>
+            {% endif %}
+            {% for group in groups %}
+                <section class="group-panel" aria-labelledby="group-{{ group.id }}">
+                    <h2 id="group-{{ group.id }}">{{ group.name }}</h2>
+                    <div class="class-grid">
+                        {% for class_item in group.classes.all %}
+                            <article class="class-card">
+                                <h3>{{ class_item.name }}</h3>
+                                {% if class_item.teacher %}<p>Teacher: {{ class_item.teacher }}</p>{% endif %}
+                                <a class="class-link" href="{% url 'class_detail' class_item.id %}">Open class</a>
+                                <div class="class-actions">
+                                    {% if class_item.id in can_leave_class_ids %}
+                                        <form method="post" action="{% url 'remove_class' class_item.id %}" onsubmit="return confirm('Remove this class from your classes?');">
+                                            {% csrf_token %}
+                                            <button type="submit">Remove from my classes</button>
+                                        </form>
+                                    {% endif %}
+                                    {% if class_item.id in can_delete_class_ids %}
+                                        <form method="post" action="{% url 'delete_class' class_item.id %}" onsubmit="return confirm('Delete this class for everyone? This cannot be undone.');">
+                                            {% csrf_token %}
+                                            <button class="delete-class-button" type="submit">Delete class for everyone</button>
+                                        </form>
+                                    {% endif %}
+                                </div>
+                            </article>
+                        {% endfor %}
+                    </div>
+                </section>
+            {% endfor %}
+            {% if ungrouped_classes %}
+                <section class="group-panel" aria-labelledby="other-classes-heading">
+                    <h2 id="other-classes-heading">Other classes</h2>
+                    <div class="class-grid">
+                        {% for class_item in ungrouped_classes %}
+                            <article class="class-card">
+                                <h3>{{ class_item.name }}</h3>
+                                {% if class_item.teacher %}<p>Teacher: {{ class_item.teacher }}</p>{% endif %}
+                                <a class="class-link" href="{% url 'class_detail' class_item.id %}">Open class</a>
+                                <div class="class-actions">
+                                    {% if class_item.id in can_leave_class_ids %}
+                                        <form method="post" action="{% url 'remove_class' class_item.id %}" onsubmit="return confirm('Remove this class from your classes?');">
+                                            {% csrf_token %}
+                                            <button type="submit">Remove from my classes</button>
+                                        </form>
+                                    {% endif %}
+                                    {% if class_item.id in can_delete_class_ids %}
+                                        <form method="post" action="{% url 'delete_class' class_item.id %}" onsubmit="return confirm('Delete this class for everyone? This cannot be undone.');">
+                                            {% csrf_token %}
+                                            <button class="delete-class-button" type="submit">Delete class for everyone</button>
+                                        </form>
+                                    {% endif %}
+                                </div>
+                            </article>
+                        {% endfor %}
+                    </div>
+                </section>
+            {% endif %}
+        </div>
+    {% else %}
+        <section class="empty-state">
+            {% if user.is_authenticated %}
+                <h2>Choose your first class</h2>
+                <p>Your classes and their sections will appear here after you choose them.</p>
+                <a href="{% url 'manage_classes' %}" class="manage-btn">Browse classes</a>
+            {% else %}
+                <h2>Sign in to see your classes</h2>
+                <a href="{% url 'login' %}" class="manage-btn">Log in</a>
+            {% endif %}
+        </section>
+    {% endif %}
+</main>
+{% endblock %}

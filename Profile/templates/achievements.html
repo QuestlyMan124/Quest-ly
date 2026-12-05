@@ -1,0 +1,220 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    .achievements-page {
+        width: min(900px, 100%);
+        margin: 0 auto;
+        color: #26352c;
+    }
+
+    .achievements-header { margin: 8px 0 28px; text-align: center; }
+    .achievements-header p { margin: 0; color: #617266; font-weight: 700; }
+    .achievements-header h1 { margin: 6px 0 0; color: #173d2a; font-size: 2rem; }
+
+    .achievement-record,
+    .achievement-leaderboard,
+    .achievement-gallery,
+    .achievement-class-progress {
+        padding: 24px;
+        border-top: 4px solid #ff8c1a;
+        background: #fff;
+    }
+
+    .achievement-record {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        margin-bottom: 20px;
+        border-top-color: #2e9d57;
+    }
+
+    .achievement-record__icon {
+        display: grid;
+        flex: 0 0 72px;
+        place-items: center;
+        width: 72px;
+        height: 72px;
+        border-radius: 50%;
+        background: #fff0dc;
+        font-size: 2.5rem;
+    }
+
+    .achievement-record h2,
+    .achievement-leaderboard h2,
+    .achievement-gallery h2,
+    .achievement-class-progress h2 {
+        margin: 0;
+        color: #173d2a;
+        font-size: 1.2rem;
+    }
+
+    .achievement-record p { margin: 5px 0 0; color: #65736a; }
+    .achievement-record strong { color: #1d7540; }
+
+    .achievement-leaderboard { margin-bottom: 20px; }
+    .achievement-leaderboard__description { margin: 6px 0 0; color: #65736a; }
+    .achievement-leaderboard__list { margin: 16px 0 0; padding: 0; list-style: none; }
+    .achievement-leaderboard__row {
+        display: grid;
+        grid-template-columns: 40px minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 4px;
+        border-bottom: 1px solid #e5ece7;
+    }
+    .achievement-leaderboard__row:last-child { border-bottom: 0; }
+    .achievement-leaderboard__rank { color: #53755f; font-weight: 800; }
+    .achievement-leaderboard__name { overflow: hidden; color: #26352c; font-weight: 700; text-overflow: ellipsis; }
+    .achievement-leaderboard__you { color: #1d7540; font-size: 0.8rem; }
+    .achievement-leaderboard__count { color: #1d7540; font-weight: 800; white-space: nowrap; }
+    .achievement-leaderboard__full-link { display: inline-block; margin-top: 14px; color: #1d7540; font-weight: 700; }
+    .achievement-empty { margin: 16px 0 0; color: #65736a; }
+
+    .achievement-class-progress { margin-bottom: 20px; border-top-color: #2e9d57; }
+    .achievement-class-progress__list { display: grid; gap: 14px; margin-top: 16px; }
+    .achievement-class-progress__item { padding: 14px; border: 1px solid #dce8df; border-radius: 8px; background: #fbfdfb; }
+    .achievement-class-progress__heading { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 9px; font-weight: 700; }
+    .achievement-class-progress__heading a { color: #1d7540; }
+    .achievement-class-progress__track { height: 12px; overflow: hidden; border-radius: 999px; background: #e5ece7; }
+    .achievement-class-progress__fill { height: 100%; border-radius: inherit; background: #2e9d57; }
+
+    .achievement-gallery__grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 16px;
+        margin-top: 18px;
+    }
+    .achievement-card {
+        min-width: 0;
+        padding: 16px;
+        border: 1px solid #dce8df;
+        border-radius: 8px;
+        background: #fbfdfb;
+        text-align: center;
+    }
+    .achievement-card--locked { opacity: 0.62; }
+    .achievement-card img {
+        display: block;
+        width: 100%;
+        height: 140px;
+        margin: 0 auto 12px;
+        border-radius: 6px;
+        object-fit: contain;
+    }
+    .achievement-card h3 { margin: 0; color: #173d2a; font-size: 1rem; overflow-wrap: anywhere; }
+    .achievement-card__requirement,
+    .achievement-card__status { margin: 8px 0 0; color: #65736a; font-size: 0.9rem; }
+    .achievement-card__status { color: #1d7540; font-weight: 700; }
+    .achievement-card--locked .achievement-card__status { color: #65736a; }
+    .achievements-back { display: inline-block; margin-top: 22px; color: #1d7540; font-weight: 700; }
+
+    @media (max-width: 700px) {
+        .achievement-gallery__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 480px) {
+        .achievement-record,
+        .achievement-leaderboard,
+        .achievement-gallery,
+        .achievement-class-progress { padding: 18px 14px; }
+        .achievement-record__icon { flex-basis: 56px; width: 56px; height: 56px; font-size: 2rem; }
+        .achievement-gallery__grid { gap: 10px; }
+        .achievement-card { padding: 10px; }
+        .achievement-card img { height: 110px; }
+    }
+</style>
+
+<main class="achievements-page">
+    <header class="achievements-header">
+        <p>{% if is_own_profile %}YOUR{% else %}{{ viewed_user.username|upper }}'S{% endif %} QUESTLY MILESTONES</p>
+        <h1>Achievements</h1>
+    </header>
+
+    <section class="achievement-record" aria-labelledby="longest-streak-heading">
+        <span class="achievement-record__icon" aria-hidden="true">🔥</span>
+        <div>
+            <h2 id="longest-streak-heading">{% if is_own_profile %}Your{% else %}{{ viewed_user.username }}'s{% endif %} longest streak</h2>
+            <p><strong>{{ profile_data.longest_streak }}</strong> day{{ profile_data.longest_streak|pluralize }} in a row</p>
+        </div>
+    </section>
+
+    {% if class_progress %}
+        <section class="achievement-class-progress" aria-labelledby="class-progress-heading">
+            <h2 id="class-progress-heading">Class progress</h2>
+            <div class="achievement-class-progress__list">
+                {% for entry in class_progress %}
+                    <article class="achievement-class-progress__item">
+                        <div class="achievement-class-progress__heading">
+                            <span>
+                                {% if entry.can_open %}
+                                    <a href="{% url 'class_detail' entry.class_item.id %}">{{ entry.class_item.name }}</a>
+                                {% else %}
+                                    {{ entry.class_item.name }}
+                                {% endif %}
+                            </span>
+                            <span>{{ entry.percentage }}%</span>
+                        </div>
+                        <div class="achievement-class-progress__track" role="progressbar" aria-valuenow="{{ entry.percentage }}" aria-valuemin="0" aria-valuemax="100" aria-label="{{ entry.class_item.name }} progress">
+                            <div class="achievement-class-progress__fill" style="width: {{ entry.percentage }}%"></div>
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        </section>
+    {% endif %}
+
+    <section class="achievement-leaderboard" aria-labelledby="leaderboard-heading">
+        <h2 id="leaderboard-heading">Leaderboard</h2>
+        <p class="achievement-leaderboard__description">
+            {{ league_name }} League · points earned this week
+        </p>
+        {% if leaderboard %}
+            <ol class="achievement-leaderboard__list">
+                {% for entry in leaderboard %}
+                    <li class="achievement-leaderboard__row">
+                        <span class="achievement-leaderboard__rank">#{{ forloop.counter }}</span>
+                        <span class="achievement-leaderboard__name">
+                            {% if entry.display_name %}{{ entry.display_name }}{% else %}{{ entry.user.username }}{% endif %}
+                            {% if entry.user_id == viewed_user.id %}
+                                <span class="achievement-leaderboard__you">{% if is_own_profile %}(you){% else %}(profile){% endif %}</span>
+                            {% endif %}
+                        </span>
+                        <span class="achievement-leaderboard__count">{{ entry.weekly_points }} points</span>
+                    </li>
+                {% endfor %}
+            </ol>
+        {% else %}
+            <p class="achievement-empty">No one has earned points in this league yet. Complete a task to claim the top spot!</p>
+        {% endif %}
+        <a class="achievement-leaderboard__full-link" href="{% url 'leaderboard' %}">View full leaderboard</a>
+    </section>
+
+    <section class="achievement-gallery" aria-labelledby="achievement-gallery-heading">
+        <h2 id="achievement-gallery-heading">Achievements</h2>
+        {% if achievements %}
+            <div class="achievement-gallery__grid">
+                {% for achievement in achievements %}
+                    <article class="achievement-card{% if achievement.is_unlocked %} achievement-card--unlocked{% else %} achievement-card--locked{% endif %}">
+                        {% if achievement.image %}
+                            <img src="{{ achievement.image.url }}" alt="{{ achievement.name }}" loading="lazy">
+                        {% else %}
+                            <div class="achievement-record__icon" aria-hidden="true">🏅</div>
+                        {% endif %}
+                        <h3>{{ achievement.name }}</h3>
+                        <p class="achievement-card__requirement">{{ achievement.streak_days }}-day streak required</p>
+                        <p class="achievement-card__status">{% if achievement.is_unlocked %}Unlocked{% else %}Locked{% endif %}</p>
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="achievement-empty">Your achievements will appear here as they are added.</p>
+        {% endif %}
+    </section>
+
+    {% if is_own_profile %}
+        <a class="achievements-back" href="{% url 'profile' %}">Back to profile</a>
+    {% else %}
+        <a class="achievements-back" href="{% url 'user_profile' viewed_user.username %}">Back to profile</a>
+    {% endif %}
+</main>
+{% endblock %}

@@ -1,0 +1,123 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    .manage-page { width: min(1000px, 92%); margin: 40px auto; color: #26352c; }
+    .manage-header { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 26px; }
+    .manage-header h1 { margin: 0; color: #173d2a; }
+    .back-btn, .class-action {
+        display: inline-block; padding: 10px 14px; border: 0; border-radius: 10px;
+        background: #2e9d57; color: white; font-weight: 700; text-decoration: none; cursor: pointer;
+    }
+    .group-list { display: flex; flex-direction: column; gap: 20px; }
+    .group-card { padding: 20px; border: 1px solid #dfe7e1; border-radius: 18px; background: white; }
+    .group-card h2 { margin: 0 0 16px; color: #173d2a; }
+    .class-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+    .class-card { display: flex; flex-direction: column; justify-content: space-between; gap: 14px; padding: 18px; border: 1px solid #dfe7e1; border-radius: 14px; background: #f8fbf9; }
+    .class-card h3 { margin: 0; color: #173d2a; }
+    .class-card p { margin: 0; color: #617266; }
+    .class-action--remove { background: #d9534f; }
+    .empty-state { padding: 36px; border-radius: 16px; background: #f8fbf9; color: #617266; text-align: center; }
+    @media (max-width: 600px) { .manage-header { align-items: flex-start; flex-direction: column; } }
+</style>
+
+<main class="manage-page">
+    <header class="manage-header">
+        <h1>Choose classes</h1>
+        <div>
+            {% if user.is_authenticated and user.profile.user_type == 'teacher' %}
+                <a href="{% url 'create_class' %}" class="back-btn">Create class</a>
+            {% endif %}
+            <a href="{% url 'class_list' %}" class="back-btn">My classes</a>
+        </div>
+    </header>
+
+    {% if groups or ungrouped_classes or private_classes %}
+        <div class="group-list">
+            {% if private_classes %}
+                <section class="group-card" aria-labelledby="choose-private-classes">
+                    <h2 id="choose-private-classes">Private classes</h2>
+                    <div class="class-grid">
+                        {% for class_item in private_classes %}
+                            <article class="class-card">
+                                <div>
+                                    <h3>{{ class_item.name }}</h3>
+                                    {% if class_item.description %}<p>{{ class_item.description }}</p>{% endif %}
+                                    {% if class_item.teacher %}<p>Teacher: {{ class_item.teacher }}</p>{% endif %}
+                                </div>
+                                {% if class_item.id in selected_class_ids %}
+                                    <form method="post" action="{% url 'remove_class' class_item.id %}">
+                                        {% csrf_token %}
+                                        <button type="submit" class="class-action class-action--remove">Remove class</button>
+                                    </form>
+                                {% else %}
+                                    <form method="post" action="{% url 'add_class' class_item.id %}">
+                                        {% csrf_token %}
+                                        <button type="submit" class="class-action">Choose class</button>
+                                    </form>
+                                {% endif %}
+                            </article>
+                        {% endfor %}
+                    </div>
+                </section>
+            {% endif %}
+            {% for group in groups %}
+                <section class="group-card" aria-labelledby="choose-group-{{ group.id }}">
+                    <h2 id="choose-group-{{ group.id }}">{{ group.name }}</h2>
+                    <div class="class-grid">
+                        {% for class_item in group.classes.all %}
+                            <article class="class-card">
+                                <div>
+                                    <h3>{{ class_item.name }}</h3>
+                                    {% if class_item.description %}<p>{{ class_item.description }}</p>{% endif %}
+                                    {% if class_item.teacher %}<p>Teacher: {{ class_item.teacher }}</p>{% endif %}
+                                </div>
+                                {% if class_item.id in selected_class_ids %}
+                                    <form method="post" action="{% url 'remove_class' class_item.id %}">
+                                        {% csrf_token %}
+                                        <button type="submit" class="class-action class-action--remove">Remove class</button>
+                                    </form>
+                                {% else %}
+                                    <form method="post" action="{% url 'add_class' class_item.id %}">
+                                        {% csrf_token %}
+                                        <button type="submit" class="class-action">Choose class</button>
+                                    </form>
+                                {% endif %}
+                            </article>
+                        {% endfor %}
+                    </div>
+                </section>
+            {% endfor %}
+            {% if ungrouped_classes %}
+                <section class="group-card" aria-labelledby="choose-other-classes">
+                    <h2 id="choose-other-classes">Other classes</h2>
+                    <div class="class-grid">
+                        {% for class_item in ungrouped_classes %}
+                            <article class="class-card">
+                                <div>
+                                    <h3>{{ class_item.name }}</h3>
+                                    {% if class_item.description %}<p>{{ class_item.description }}</p>{% endif %}
+                                    {% if class_item.teacher %}<p>Teacher: {{ class_item.teacher }}</p>{% endif %}
+                                </div>
+                                {% if class_item.id in selected_class_ids %}
+                                    <form method="post" action="{% url 'remove_class' class_item.id %}">
+                                        {% csrf_token %}
+                                        <button type="submit" class="class-action class-action--remove">Remove class</button>
+                                    </form>
+                                {% else %}
+                                    <form method="post" action="{% url 'add_class' class_item.id %}">
+                                        {% csrf_token %}
+                                        <button type="submit" class="class-action">Choose class</button>
+                                    </form>
+                                {% endif %}
+                            </article>
+                        {% endfor %}
+                    </div>
+                </section>
+            {% endif %}
+        </div>
+    {% else %}
+        <p class="empty-state">There are no classes available right now.</p>
+    {% endif %}
+</main>
+{% endblock %}

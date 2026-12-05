@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<main style="width: min(780px, 92%); margin: 40px auto; color: #26352c;">
+    <a href="{% url 'class_detail' class_item.id %}" style="color: #1d7540; font-weight: 700; text-decoration: none;">&larr; Back to {{ class_item.name }}</a>
+    <section style="margin-top: 20px; padding: 28px; border-radius: 16px; background: #f8fbf9; text-align: center;">
+        <h1>{{ path_item.title }}</h1>
+        <p>This game is not available yet.</p>
+        <a href="{% url 'class_detail' class_item.id %}" style="color: #1d7540; font-weight: 700;">Return to class path</a>
+    </section>
+</main>
+{% endblock %}

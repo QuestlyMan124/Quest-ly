@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    .league-page { width: min(780px, 100%); margin: 8px auto 0; color: #26352c; }
+    .league-header { margin-bottom: 24px; text-align: center; }
+    .league-header__eyebrow { margin: 0; color: #53755f; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.12em; }
+    .league-header h1 { margin: 6px 0; color: #173d2a; font-size: 2rem; }
+    .league-header__date { margin: 0; color: #65736a; }
+    .league-card { margin-bottom: 20px; padding: 24px; border-top: 4px solid #ff8c1a; background: #fff; }
+    .league-card h2 { margin: 0; color: #173d2a; font-size: 1.2rem; }
+    .league-card__note { margin: 7px 0 0; color: #65736a; }
+    .league-progress { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 20px; }
+    .league-progress__tier { padding: 10px 4px; border-radius: 7px; background: #f1f5f2; color: #65736a; font-size: 0.82rem; font-weight: 700; text-align: center; }
+    .league-progress__tier--current { background: #d9eee1; color: #1d7540; outline: 2px solid #2e9d57; }
+    .league-list { margin: 16px 0 0; padding: 0; list-style: none; }
+    .league-row { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 13px 4px; border-bottom: 1px solid #e5ece7; }
+    .league-row:last-child { border-bottom: 0; }
+    .league-row--you { background: #f1faf4; }
+    .league-row__rank { color: #53755f; font-weight: 800; }
+    .league-row__name { overflow: hidden; font-weight: 700; text-overflow: ellipsis; }
+    .league-row__you { margin-left: 5px; color: #1d7540; font-size: 0.8rem; }
+    .league-row__points { color: #1d7540; font-weight: 800; white-space: nowrap; }
+    .league-empty { margin: 16px 0 0; color: #65736a; }
+    @media (max-width: 480px) {
+        .league-card { padding: 18px 14px; }
+        .league-progress { gap: 4px; }
+        .league-progress__tier { padding: 9px 2px; font-size: 0.7rem; }
+    }
+</style>
+
+<section class="league-page">
+    <header class="league-header">
+        <p class="league-header__eyebrow">WEEKLY CHALLENGE</p>
+        <h1>{{ league_name }} League</h1>
+        <p class="league-header__date">Week of {{ league_week_start|date:"M j" }}</p>
+    </header>
+
+    <section class="league-card" aria-labelledby="league-progress-heading">
+        <h2 id="league-progress-heading">Climb the leagues</h2>
+        <p class="league-card__note">Earn points by completing tasks. Each week, the top 10% move up and the bottom 10% move down.</p>
+        <div class="league-progress" aria-label="League progression">
+            {% for key, name in league_choices %}
+                <span class="league-progress__tier{% if profile_data.league == key %} league-progress__tier--current{% endif %}"{% if profile_data.league == key %} aria-current="step"{% endif %}>{{ name }}</span>
+            {% endfor %}
+        </div>
+    </section>
+
+    <section class="league-card" aria-labelledby="league-standings-heading">
+        <h2 id="league-standings-heading">{{ league_name }} standings</h2>
+        <p class="league-card__note">Your league's points earned this week.</p>
+        {% if leaderboard %}
+            <ol class="league-list">
+                {% for entry in leaderboard %}
+                    <li class="league-row{% if entry.user_id == request.user.id %} league-row--you{% endif %}">
+                        <span class="league-row__rank">#{{ forloop.counter }}</span>
+                        <span class="league-row__name">
+                            {% if entry.display_name %}{{ entry.display_name }}{% else %}{{ entry.user.username }}{% endif %}
+                            {% if entry.user_id == request.user.id %}<span class="league-row__you">(you)</span>{% endif %}
+                        </span>
+                        <span class="league-row__points">{{ entry.weekly_points }} points</span>
+                    </li>
+                {% endfor %}
+            </ol>
+        {% else %}
+            <p class="league-empty">No one has earned points in this league yet. Complete a task to get started!</p>
+        {% endif %}
+    </section>
+</section>
+{% endblock %}

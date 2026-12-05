@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    .family-requests { width: min(760px, 92%); margin: 36px auto 70px; color: #26352c; }
+    .family-requests h1 { color: #173d2a; }
+    .family-request { margin: 14px 0; padding: 18px; border: 1px solid #dfe7e1; border-radius: 12px; background: white; }
+    .family-request__actions { display: flex; gap: 10px; margin-top: 14px; }
+    .family-request button { padding: 9px 13px; border: 0; border-radius: 8px; background: #2e9d57; color: white; font: inherit; font-weight: 700; cursor: pointer; }
+    .family-request button[name="response"][value="decline"] { background: #68766d; }
+    .family-note { color: #617266; }
+</style>
+
+<main class="family-requests">
+    <h1>Family requests</h1>
+    {% if incoming_requests %}
+        {% for link in incoming_requests %}
+            <section class="family-request">
+                <strong>{{ link.parent.username }}</strong> wants to link their account to yours.
+                <p>If you approve, they can view your progress and create or edit family classes for you. They cannot change your regular classes.</p>
+                {% if link.requested_full_control %}
+                    <p>They are also requesting permission to view your profile and manage your friends.</p>
+                {% else %}
+                    <p>They will not be able to view your profile or manage your friends.</p>
+                {% endif %}
+                <p class="family-note">You choose whether to approve these permissions. You can decline the request.</p>
+                <div class="family-request__actions">
+                    <form method="post" action="{% url 'respond_to_parent_request' link.id %}">
+                        {% csrf_token %}
+                        <button name="response" value="accept" type="submit">Accept</button>
+                    </form>
+                    <form method="post" action="{% url 'respond_to_parent_request' link.id %}">
+                        {% csrf_token %}
+                        <button name="response" value="decline" type="submit">Decline</button>
+                    </form>
+                </div>
+            </section>
+        {% endfor %}
+    {% else %}
+        <p class="family-note">You have no pending family requests.</p>
+    {% endif %}
+</main>
+{% endblock %}

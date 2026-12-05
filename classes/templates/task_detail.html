@@ -1,0 +1,857 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    .task-page { width: min(860px, 94%); margin: 36px auto 70px; color: #26352c; }
+    .task-back { color: #1d7540; font-weight: 700; text-decoration: none; }
+    .task-card { margin-top: 20px; padding: clamp(22px, 5vw, 38px); border-radius: 18px; background: white; box-shadow: 0 5px 18px rgba(0,0,0,.07); }
+    .task-card h1 { margin: 0; color: #173d2a; }
+    .task-type { color: #617266; font-weight: 700; }
+    .lesson-section { margin: 22px 0; }
+    .lesson-section h2 { margin: 0 0 10px; color: #173d2a; font-size: 1.2rem; }
+    .lesson-paragraph, .lesson-image, .lesson-activity, .did-you-know { margin: 14px 0; padding: 16px; border: 1px solid #dfe7e1; border-radius: 14px; background: #fbfdfb; }
+    .lesson-paragraph h3, .lesson-image h3, .lesson-activity h3 { margin: 0 0 8px; color: #173d2a; }
+    .lesson-image img { display: block; max-width: 100%; height: auto; border-radius: 10px; }
+    .lesson-image figcaption { margin-top: 8px; color: #617266; }
+    .did-you-know { background: #fff8e8; border-color: #ecd7a0; }
+    .did-you-know h2 { color: #7a5a12; }
+    .task-question { margin: 22px 0; padding: 18px; border: 1px solid #dfe7e1; border-radius: 14px; }
+    .task-question--incorrect { border-color: #d9534f; background: #fff8f7; }
+    .task-question legend { padding: 0 6px; color: #173d2a; font-weight: 700; }
+    .task-option { display: flex; gap: 10px; align-items: flex-start; margin: 11px 0; cursor: pointer; }
+    .task-submit, .lesson-btn { padding: 12px 18px; border: 0; border-radius: 10px; background: #2e9d57; color: white; font-weight: 700; cursor: pointer; }
+    .lesson-btn.secondary { background: #4f6f5b; }
+    .lesson-btn:disabled { opacity: .55; cursor: not-allowed; }
+    .task-complete, .task-empty { padding: 16px; border-radius: 12px; background: #eaf4ec; color: #1d7540; }
+    .task-empty { background: #f8fbf9; color: #617266; }
+    .activity-status { margin-top: 10px; color: #617266; font-weight: 700; }
+    .bubble-match { display: grid; gap: 14px; }
+    .bubble-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .letter-list, .bubble-list { display: grid; gap: 10px; }
+    .letter-tile, .bubble-tile { padding: 14px; border-radius: 16px; font-size: 1.4rem; font-weight: 800; text-align: center; cursor: pointer; user-select: none; transition: transform .15s ease, box-shadow .15s ease, filter .15s ease; }
+    .letter-tile { background: #eaf4ec; border: 2px solid #7fb996; color: #173d2a; }
+    .bubble-tile { background: radial-gradient(circle at 30% 30%, #ffffff, #bfe8ff 60%, #8fd3ff); border: 2px solid #6bbde8; color: #13405e; border-radius: 999px; min-height: 64px; display: grid; place-items: center; box-shadow: inset -6px -10px 18px rgba(255,255,255,.45); }
+    .letter-tile.selected, .bubble-tile.selected { outline: 3px solid #2e9d57; }
+    .letter-tile.lit, .bubble-tile.lit { box-shadow: 0 0 0 4px #ffe082, 0 0 22px rgba(255, 193, 7, .95); filter: brightness(1.08); transform: scale(1.04); }
+    .letter-tile.matched, .bubble-tile.matched { opacity: .45; cursor: default; box-shadow: none; filter: none; transform: none; }
+    .draw-wrap { display: grid; gap: 10px; }
+    .draw-target { font-size: 1.1rem; font-weight: 800; color: #173d2a; }
+    .draw-canvas { width: 100%; max-width: 520px; height: 260px; border: 2px dashed #8fb996; border-radius: 12px; background: #fff; touch-action: none; }
+    .draw-controls { display: flex; flex-wrap: wrap; gap: 8px; }
+    @media (max-width: 700px) { .bubble-columns { grid-template-columns: 1fr; } }
+</style>
+
+<main class="task-page">
+    <a class="task-back" href="{% url 'class_detail' task.class_model_id %}">&larr; Back to {{ task.class_model.name }}</a>
+    <article class="task-card">
+        <h1>{{ task.title }}</h1>
+        <p class="task-type">{% if task.is_test %}Test &middot; {{ task.points }} points{% else %}Task &middot; {{ task.points }} points{% endif %}</p>
+
+        {% if paragraphs or pictures or lesson_activities %}
+            <section class="lesson-section" aria-label="Lesson content">
+                <h2>Lesson content</h2>
+                {% for paragraph in paragraphs %}
+                    <section class="lesson-paragraph">
+                        {% if paragraph.title %}<h3>{{ paragraph.title }}</h3>{% endif %}
+                        <p>{{ paragraph.body|linebreaksbr }}</p>
+                    </section>
+                {% endfor %}
+                {% for picture in pictures %}
+                    <figure class="lesson-image">
+                        {% if picture.title %}<h3>{{ picture.title }}</h3>{% endif %}
+                        <img src="{{ picture.image.url }}" alt="{{ picture.caption|default:picture.title|default:'Lesson picture' }}">
+                        {% if picture.caption %}<figcaption>{{ picture.caption }}</figcaption>{% endif %}
+                    </figure>
+                {% endfor %}
+                {% for activity in lesson_activities %}
+                    <section class="lesson-activity" data-activity-id="{{ activity.id }}" data-activity-type="{{ activity.activity_type }}">
+                        <h3>{{ activity.title }}</h3>
+                        <p><strong>{{ activity.get_activity_type_display }}</strong></p>
+                        {% if activity.instructions %}<p>{{ activity.instructions|linebreaksbr }}</p>{% endif %}
+                        <div class="activity-ui" id="activity-{{ activity.id }}"></div>
+                        <p class="activity-status" id="activity-status-{{ activity.id }}" aria-live="polite"></p>
+                    </section>
+                {% endfor %}
+            </section>
+        {% endif %}
+
+        {% if task.did_you_know %}
+            <section class="did-you-know" aria-label="Did you know">
+                <h2>Did you know?</h2>
+                <p>{{ task.did_you_know|linebreaksbr }}</p>
+            </section>
+        {% endif %}
+
+        {% if is_completed %}
+            <p class="task-complete">You completed this {% if task.is_test %}test{% else %}lesson{% endif %} and earned {{ task.points }} points.</p>
+        {% elif questions %}
+            <section class="lesson-section" aria-label="Questions">
+                <h2>Questions</h2>
+                <p>Answer every question correctly to complete this {% if task.is_test %}test{% else %}task{% endif %}.</p>
+                <form method="post" id="task-questions-form">
+                    {% csrf_token %}
+                    <div id="completed-activity-inputs"></div>
+                    {% for question in questions %}
+                        <fieldset class="task-question{% if question.id in incorrect_question_ids %} task-question--incorrect{% endif %}">
+                            <legend>{{ forloop.counter }}. {{ question.prompt }}</legend>
+                            {% for value, label in question.answer_options %}
+                                <label class="task-option">
+                                    <input type="radio" name="question_{{ question.id }}" value="{{ value }}"{% if question.selected_option == value %} checked{% endif %} required>
+                                    <span>{{ label }}</span>
+                                </label>
+                            {% endfor %}
+                        </fieldset>
+                    {% endfor %}
+                    <button class="task-submit" type="submit">Check answers</button>
+                </form>
+            </section>
+        {% else %}
+            {% if lesson_activities or paragraphs or pictures or task.did_you_know %}
+                <p class="task-empty" id="lesson-complete-hint">Complete the activities above, then finish this lesson.</p>
+                <form method="post" id="complete-lesson-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="complete_lesson">
+                    <div id="completed-activity-inputs"></div>
+                    <button class="task-submit" id="complete-lesson-btn" type="submit"{% if lesson_activities %} disabled{% endif %}>Complete lesson</button>
+                </form>
+            {% elif can_complete_blank %}
+                <p class="task-empty">This task is a blank family-class activity. Mark it complete when you have finished it.</p>
+                <form method="post">
+                    {% csrf_token %}
+                    <button class="task-submit" type="submit">Mark task complete</button>
+                </form>
+            {% else %}
+                <p class="task-empty">This lesson does not have any content yet.</p>
+            {% endif %}
+        {% endif %}
+    </article>
+</main>
+
+{{ lesson_payload|json_script:"lesson-activities-data" }}
+<script>
+(() => {
+    const dataEl = document.getElementById('lesson-activities-data');
+    const activities = dataEl ? JSON.parse(dataEl.textContent || '[]') : [];
+    if (!activities.length) return;
+
+    const completeBtn = document.getElementById('complete-lesson-btn');
+    const hint = document.getElementById('lesson-complete-hint');
+    const completionInputs = document.getElementById('completed-activity-inputs');
+    const done = new Set();
+
+    function speak(text) {
+        if (!('speechSynthesis' in window)) return;
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.rate = 0.9;
+        window.speechSynthesis.speak(utter);
+    }
+
+    function playSuccessSound() {
+        try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) { speak('Great job! Lesson complete.'); return; }
+            const ctx = new AudioCtx();
+            [523.25, 659.25, 783.99].forEach((freq, i) => {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.value = freq;
+                osc.connect(gain); gain.connect(ctx.destination);
+                const t = ctx.currentTime + i * 0.18;
+                gain.gain.setValueAtTime(0.0001, t);
+                gain.gain.exponentialRampToValueAtTime(0.2, t + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
+                osc.start(t); osc.stop(t + 0.28);
+            });
+        } catch (e) { speak('Great job!'); }
+        speak('Great job! You finished the activity.');
+    }
+
+    function markDone(id) {
+        if (!done.has(id)) {
+            done.add(id);
+            if (completionInputs) {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = 'completed_activities';
+                input.value = String(id);
+                completionInputs.appendChild(input);
+            }
+        }
+        const status = document.getElementById(`activity-status-${id}`);
+        if (status) status.textContent = 'Activity complete!';
+        if (done.size === activities.length) {
+            playSuccessSound();
+            if (completeBtn) completeBtn.disabled = false;
+            if (hint) hint.textContent = 'All activities are complete. You can finish this lesson now.';
+        }
+    }
+
+    function shuffle(arr) {
+        const a = arr.slice();
+        for (let i = a.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+    }
+
+    function renderBubbleMatch(activity, container, status) {
+        const allLetters = (activity.letters && activity.letters.length) ? activity.letters.slice() : ['A','B','C'];
+        const maxVisible = 4;
+        const items = allLetters.map((letter, index) => ({ id: index, letter, matched: false }));
+        const letterSounds = activity.letter_sounds || {};
+        let queueIndex = 0;
+        let active = [];
+        let selectedId = null;
+        let awaitingId = null;
+        let guided = false;
+        let introToken = 0;
+        let currentAudio = null;
+
+        container.innerHTML = `
+            <div class="bubble-match">
+                <div class="draw-controls">
+                    <button type="button" class="lesson-btn" data-action="intro">Say the letters</button>
+                    <button type="button" class="lesson-btn secondary" data-action="call">Hear letter to find</button>
+                </div>
+                <p>Match each letter to its bubble shape.</p>
+                <div class="bubble-columns">
+                    <div>
+                        <h4>Letters</h4>
+                        <div class="letter-list"></div>
+                    </div>
+                    <div>
+                        <h4>Bubbles</h4>
+                        <div class="bubble-list"></div>
+                    </div>
+                </div>
+            </div>`;
+        const letterList = container.querySelector('.letter-list');
+        const bubbleList = container.querySelector('.bubble-list');
+
+        function stopPlayback() {
+            if (currentAudio) {
+                try { currentAudio.pause(); currentAudio.currentTime = 0; } catch (e) {}
+                currentAudio = null;
+            }
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        }
+
+        function customSoundUrl(letter) {
+            return letterSounds[letter] || letterSounds[String(letter).toUpperCase()] || letterSounds[String(letter).toLowerCase()] || null;
+        }
+
+        function playSpeech(text, onDone, rate) {
+            if (!('speechSynthesis' in window)) { if (onDone) onDone(); return; }
+            window.speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.rate = rate || 0.9;
+            let advanced = false;
+            const advance = () => {
+                if (advanced) return;
+                advanced = true;
+                if (onDone) onDone();
+            };
+            utter.onend = advance;
+            utter.onerror = advance;
+            window.speechSynthesis.speak(utter);
+            window.setTimeout(advance, 3000);
+        }
+
+        function playLetter(letter, fallbackText, onDone) {
+            const url = customSoundUrl(letter);
+            stopPlayback();
+            if (url) {
+                try {
+                    const audio = new Audio(url);
+                    currentAudio = audio;
+                    let advanced = false;
+                    const advance = () => {
+                        if (advanced) return;
+                        advanced = true;
+                        if (currentAudio === audio) currentAudio = null;
+                        if (onDone) onDone();
+                    };
+                    audio.addEventListener('ended', advance, { once: true });
+                    audio.addEventListener('error', () => {
+                        currentAudio = null;
+                        playSpeech(fallbackText || String(letter), onDone);
+                    }, { once: true });
+                    const playPromise = audio.play();
+                    if (playPromise && typeof playPromise.catch === 'function') {
+                        playPromise.catch(() => {
+                            currentAudio = null;
+                            playSpeech(fallbackText || String(letter), onDone);
+                        });
+                    }
+                    window.setTimeout(advance, 4000);
+                    return;
+                } catch (e) {
+                    currentAudio = null;
+                }
+            }
+            playSpeech(fallbackText || String(letter), onDone);
+        }
+
+        function fillActive() {
+            while (active.length < maxVisible && queueIndex < items.length) {
+                active.push(items[queueIndex++]);
+            }
+        }
+
+        function activeById(id) {
+            return active.find(item => item.id === id);
+        }
+
+        function clearLit() {
+            container.querySelectorAll('.lit').forEach(el => el.classList.remove('lit'));
+        }
+
+        function lightUpId(id) {
+            clearLit();
+            container.querySelectorAll(`.letter-tile[data-item-id="${id}"]`).forEach(el => el.classList.add('lit'));
+        }
+
+        function firstUnmatchedActive() {
+            return active.find(item => !item.matched) || null;
+        }
+
+        function render() {
+            letterList.replaceChildren();
+            bubbleList.replaceChildren();
+            active.forEach((item) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'letter-tile';
+                btn.textContent = item.letter;
+                btn.dataset.itemId = String(item.id);
+                if (selectedId === item.id) btn.classList.add('selected');
+                if (awaitingId === item.id) btn.classList.add('lit');
+                btn.addEventListener('click', () => {
+                    if (item.matched || !activeById(item.id)) return;
+                    selectedId = item.id;
+                    letterList.querySelectorAll('.letter-tile').forEach(el => {
+                        el.classList.toggle('selected', el.dataset.itemId === String(item.id));
+                    });
+                    status.textContent = `Selected letter ${item.letter}. Now tap the matching bubble.`;
+                });
+                letterList.appendChild(btn);
+            });
+            shuffle(active.slice()).forEach((item) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'bubble-tile';
+                btn.textContent = item.letter;
+                btn.dataset.itemId = String(item.id);
+                btn.addEventListener('click', () => {
+                    if (item.matched || !activeById(item.id)) return;
+                    if (selectedId == null) {
+                        status.textContent = 'Choose a letter first, then tap its matching bubble.';
+                        return;
+                    }
+                    const selected = activeById(selectedId);
+                    if (!selected) {
+                        selectedId = null;
+                        render();
+                        return;
+                    }
+                    if (selected.id === item.id) {
+                        item.matched = true;
+                        if (awaitingId === item.id) awaitingId = null;
+                        selectedId = null;
+                        clearLit();
+                        playLetter(item.letter, item.letter);
+                        status.textContent = `Correct! ${item.letter} matches ${item.letter}.`;
+                        active = active.filter(activeItem => activeItem.id !== item.id);
+                        fillActive();
+                        render();
+                        const allDone = items.every(entry => entry.matched);
+                        if (allDone) {
+                            markDone(activity.id);
+                        } else if (guided) {
+                            window.setTimeout(() => {
+                                if (!done.has(activity.id)) speakCurrentTarget();
+                            }, 1200);
+                        }
+                    } else {
+                        status.textContent = `Not quite. Try matching ${selected.letter} to the same bubble letter.`;
+                        speak('Try again');
+                    }
+                });
+                bubbleList.appendChild(btn);
+            });
+        }
+
+        function speakCurrentTarget() {
+            if (items.every(entry => entry.matched)) return;
+            let target = awaitingId != null ? activeById(awaitingId) : null;
+            if (!target) target = firstUnmatchedActive();
+            if (!target) {
+                fillActive();
+                render();
+                target = firstUnmatchedActive();
+            }
+            if (!target) return;
+            awaitingId = target.id;
+            lightUpId(target.id);
+            status.textContent = `Find and match the letter ${target.letter}.`;
+            playLetter(target.letter, `Find the letter ${target.letter}`);
+        }
+
+        function speakSequence(lettersToSay, onEachStart, onDone) {
+            if (!lettersToSay.length) { if (onDone) onDone(); return; }
+            stopPlayback();
+            let i = 0;
+            const sayNext = () => {
+                if (i >= lettersToSay.length) {
+                    if (onDone) onDone();
+                    return;
+                }
+                const current = lettersToSay[i++];
+                if (onEachStart) onEachStart(current, i - 1);
+                playLetter(current.letter, current.letter, () => {
+                    window.setTimeout(sayNext, 900);
+                });
+            };
+            sayNext();
+        }
+
+        container.querySelector('[data-action="intro"]').addEventListener('click', () => {
+            const token = ++introToken;
+            awaitingId = null;
+            selectedId = null;
+            guided = false;
+            status.textContent = `Listen: ${allLetters.join(', ')}`;
+            speakSequence(items, (item, index) => {
+                if (token !== introToken) return;
+                if (!item.matched) {
+                    const start = Math.max(0, Math.min(index, items.length - maxVisible));
+                    const windowItems = [];
+                    for (let i = start; i < items.length && windowItems.length < maxVisible; i++) {
+                        if (!items[i].matched) windowItems.push(items[i]);
+                    }
+                    if (!windowItems.find(entry => entry.id === item.id)) {
+                        windowItems.pop();
+                        windowItems.unshift(item);
+                    }
+                    active = windowItems;
+                    render();
+                }
+                clearLit();
+                container.querySelectorAll(`.letter-tile[data-item-id="${item.id}"]`).forEach(el => el.classList.add('lit'));
+                status.textContent = `Listen: ${item.letter}`;
+            }, () => {
+                if (token !== introToken) return;
+                active = [];
+                queueIndex = 0;
+                for (let i = 0; i < items.length; i++) {
+                    if (!items[i].matched) { queueIndex = i; break; }
+                    if (i === items.length - 1) queueIndex = items.length;
+                }
+                fillActive();
+                clearLit();
+                render();
+                status.textContent = `Listen: ${allLetters.join(', ')}. Then press "Hear letter to find".`;
+            });
+        });
+
+        container.querySelector('[data-action="call"]').addEventListener('click', () => {
+            introToken++;
+            guided = true;
+            speakCurrentTarget();
+        });
+
+        fillActive();
+        render();
+        status.textContent = 'Press "Say the letters" to start. Then press "Hear letter to find" and match the lit letter to its bubble.';
+    }
+
+    function renderLetterDraw(activity, container, status) {
+        const letters = (activity.letters && activity.letters.length) ? activity.letters : ['A','B','C'];
+        const letterSounds = activity.letter_sounds || {};
+        let index = 0;
+        let drawing = false;
+        let currentAudio = null;
+        let guidePixels = null;
+        let tracePixels = null;
+        const brushRadius = 18;
+        const strokeGuides = {
+            A: [[[0.12, 1], [0.5, 0], [0.88, 1]], [[0.27, 0.62], [0.73, 0.62]]],
+            B: [[[0.22, 0], [0.22, 1]], [[0.22, 0.02], [0.66, 0.02], [0.84, 0.17], [0.8, 0.34], [0.62, 0.49], [0.22, 0.5]], [[0.22, 0.5], [0.64, 0.5], [0.84, 0.66], [0.83, 0.84], [0.65, 0.98], [0.22, 0.98]]],
+            C: [[[0.84, 0.18], [0.67, 0.04], [0.43, 0.01], [0.21, 0.13], [0.1, 0.35], [0.1, 0.66], [0.22, 0.88], [0.44, 0.99], [0.68, 0.95], [0.84, 0.82]]],
+            D: [[[0.22, 0], [0.22, 1]], [[0.22, 0.02], [0.54, 0.02], [0.77, 0.18], [0.88, 0.42], [0.87, 0.65], [0.75, 0.85], [0.53, 0.98], [0.22, 0.98]]],
+            E: [[[0.78, 0.02], [0.22, 0.02], [0.22, 0.98], [0.8, 0.98]], [[0.22, 0.5], [0.68, 0.5]]],
+            F: [[[0.22, 0.98], [0.22, 0.02], [0.8, 0.02]], [[0.22, 0.5], [0.68, 0.5]]],
+            G: [[[0.84, 0.2], [0.66, 0.04], [0.42, 0.01], [0.2, 0.14], [0.1, 0.38], [0.12, 0.68], [0.25, 0.9], [0.48, 0.99], [0.72, 0.9], [0.83, 0.72], [0.83, 0.53], [0.55, 0.53]]],
+            H: [[[0.2, 0], [0.2, 1]], [[0.8, 0], [0.8, 1]], [[0.2, 0.5], [0.8, 0.5]]],
+            I: [[[0.25, 0.02], [0.75, 0.02]], [[0.5, 0.02], [0.5, 0.98]], [[0.25, 0.98], [0.75, 0.98]]],
+            J: [[[0.3, 0.02], [0.82, 0.02], [0.82, 0.72], [0.72, 0.91], [0.52, 0.99], [0.3, 0.94], [0.18, 0.78]]],
+            K: [[[0.22, 0], [0.22, 1]], [[0.78, 0.03], [0.22, 0.52], [0.82, 0.98]]],
+            L: [[[0.22, 0.02], [0.22, 0.98], [0.8, 0.98]]],
+            M: [[[0.14, 1], [0.14, 0.02], [0.5, 0.55], [0.86, 0.02], [0.86, 1]]],
+            N: [[[0.18, 1], [0.18, 0.02], [0.82, 0.98], [0.82, 0.02]]],
+            O: [[[0.5, 0.01], [0.74, 0.08], [0.88, 0.28], [0.9, 0.52], [0.82, 0.78], [0.65, 0.95], [0.42, 0.99], [0.2, 0.88], [0.1, 0.65], [0.1, 0.38], [0.22, 0.15], [0.5, 0.01]]],
+            P: [[[0.22, 1], [0.22, 0.02], [0.64, 0.02], [0.82, 0.16], [0.82, 0.34], [0.65, 0.5], [0.22, 0.5]]],
+            Q: [[[0.5, 0.01], [0.74, 0.08], [0.88, 0.28], [0.9, 0.52], [0.82, 0.78], [0.65, 0.95], [0.42, 0.99], [0.2, 0.88], [0.1, 0.65], [0.1, 0.38], [0.22, 0.15], [0.5, 0.01]], [[0.58, 0.68], [0.88, 1]]],
+            R: [[[0.22, 1], [0.22, 0.02], [0.64, 0.02], [0.82, 0.16], [0.82, 0.34], [0.65, 0.5], [0.22, 0.5]], [[0.54, 0.5], [0.84, 1]]],
+            S: [[[0.82, 0.16], [0.66, 0.03], [0.4, 0.02], [0.19, 0.14], [0.16, 0.34], [0.32, 0.47], [0.68, 0.55], [0.84, 0.7], [0.79, 0.88], [0.58, 0.98], [0.32, 0.96], [0.15, 0.83]]],
+            T: [[[0.12, 0.02], [0.88, 0.02]], [[0.5, 0.02], [0.5, 0.98]]],
+            U: [[[0.18, 0.02], [0.18, 0.68], [0.28, 0.88], [0.5, 0.98], [0.72, 0.88], [0.82, 0.68], [0.82, 0.02]]],
+            V: [[[0.12, 0.02], [0.5, 0.98], [0.88, 0.02]]],
+            W: [[[0.12, 0.02], [0.28, 0.98], [0.5, 0.52], [0.72, 0.98], [0.88, 0.02]]],
+            X: [[[0.18, 0.02], [0.82, 0.98]], [[0.82, 0.02], [0.18, 0.98]]],
+            Y: [[[0.14, 0.02], [0.5, 0.5], [0.86, 0.02]], [[0.5, 0.5], [0.5, 0.98]]],
+            Z: [[[0.16, 0.02], [0.84, 0.02], [0.16, 0.98], [0.84, 0.98]]],
+            a: [[[0.76, 0.48], [0.68, 0.3], [0.49, 0.25], [0.29, 0.34], [0.2, 0.56], [0.28, 0.79], [0.48, 0.87], [0.67, 0.78], [0.76, 0.56]], [[0.76, 0.3], [0.76, 0.87]]],
+            b: [[[0.25, 0], [0.25, 0.87]], [[0.25, 0.55], [0.34, 0.34], [0.52, 0.27], [0.7, 0.36], [0.78, 0.57], [0.7, 0.79], [0.52, 0.87], [0.34, 0.79], [0.25, 0.61]]],
+            c: [[[0.76, 0.38], [0.63, 0.28], [0.45, 0.27], [0.27, 0.38], [0.21, 0.57], [0.28, 0.78], [0.47, 0.87], [0.65, 0.82], [0.76, 0.74]]],
+            d: [[[0.74, 0.55], [0.65, 0.34], [0.47, 0.27], [0.29, 0.36], [0.21, 0.57], [0.29, 0.79], [0.48, 0.87], [0.66, 0.78], [0.74, 0.57]], [[0.74, 0], [0.74, 0.87]]],
+            e: [[[0.22, 0.56], [0.75, 0.56], [0.7, 0.39], [0.53, 0.28], [0.36, 0.31], [0.24, 0.45], [0.22, 0.64], [0.32, 0.81], [0.5, 0.87], [0.7, 0.8]]],
+            f: [[[0.68, 0], [0.51, 0], [0.43, 0.15], [0.43, 0.87]], [[0.23, 0.3], [0.7, 0.3]]],
+            g: [[[0.74, 0.3], [0.74, 0.78], [0.66, 0.94], [0.48, 1], [0.3, 0.94]], [[0.74, 0.52], [0.66, 0.34], [0.48, 0.28], [0.3, 0.37], [0.23, 0.57], [0.31, 0.78], [0.49, 0.86], [0.67, 0.77], [0.74, 0.57]]],
+            h: [[[0.25, 0], [0.25, 0.87]], [[0.25, 0.52], [0.36, 0.34], [0.53, 0.28], [0.69, 0.36], [0.75, 0.53], [0.75, 0.87]]],
+            i: [[[0.5, 0.31], [0.5, 0.87]], [[0.5, 0.2], [0.5, 0.22]]],
+            j: [[[0.6, 0.31], [0.6, 0.98], [0.48, 1.08], [0.32, 1.04]], [[0.6, 0.2], [0.6, 0.22]]],
+            k: [[[0.28, 0], [0.28, 0.87]], [[0.73, 0.3], [0.28, 0.6], [0.75, 0.87]]],
+            l: [[[0.5, 0], [0.5, 0.87]]],
+            m: [[[0.18, 0.31], [0.18, 0.87]], [[0.18, 0.52], [0.29, 0.35], [0.43, 0.29], [0.56, 0.36], [0.59, 0.52], [0.59, 0.87]], [[0.59, 0.52], [0.7, 0.35], [0.83, 0.29], [0.94, 0.36], [0.97, 0.52], [0.97, 0.87]]],
+            n: [[[0.25, 0.31], [0.25, 0.87]], [[0.25, 0.52], [0.37, 0.35], [0.54, 0.29], [0.7, 0.36], [0.76, 0.53], [0.76, 0.87]]],
+            o: [[[0.5, 0.28], [0.7, 0.35], [0.78, 0.56], [0.7, 0.79], [0.5, 0.87], [0.3, 0.79], [0.22, 0.57], [0.3, 0.35], [0.5, 0.28]]],
+            p: [[[0.25, 0.3], [0.25, 1.08]], [[0.25, 0.55], [0.35, 0.35], [0.53, 0.28], [0.71, 0.37], [0.78, 0.58], [0.7, 0.79], [0.52, 0.87], [0.34, 0.79], [0.25, 0.61]]],
+            q: [[[0.74, 0.3], [0.74, 1.08]], [[0.74, 0.55], [0.64, 0.35], [0.46, 0.28], [0.29, 0.37], [0.22, 0.58], [0.3, 0.79], [0.48, 0.87], [0.66, 0.79], [0.74, 0.61]]],
+            r: [[[0.3, 0.31], [0.3, 0.87]], [[0.3, 0.52], [0.42, 0.35], [0.61, 0.29], [0.75, 0.35]]],
+            s: [[[0.75, 0.37], [0.61, 0.29], [0.42, 0.29], [0.27, 0.38], [0.31, 0.5], [0.5, 0.56], [0.68, 0.61], [0.75, 0.73], [0.62, 0.84], [0.42, 0.87], [0.25, 0.8]]],
+            t: [[[0.5, 0.08], [0.5, 0.72], [0.58, 0.85], [0.74, 0.85]], [[0.27, 0.31], [0.7, 0.31]]],
+            u: [[[0.25, 0.31], [0.25, 0.66], [0.33, 0.82], [0.5, 0.87], [0.68, 0.8], [0.76, 0.62], [0.76, 0.31]], [[0.76, 0.55], [0.76, 0.87]]],
+            v: [[[0.22, 0.31], [0.49, 0.87], [0.78, 0.31]]],
+            w: [[[0.16, 0.31], [0.32, 0.87], [0.5, 0.55], [0.68, 0.87], [0.84, 0.31]]],
+            x: [[[0.25, 0.31], [0.75, 0.87]], [[0.75, 0.31], [0.25, 0.87]]],
+            y: [[[0.23, 0.31], [0.47, 0.86], [0.74, 0.31]], [[0.47, 0.86], [0.33, 1.08]]],
+            z: [[[0.24, 0.31], [0.76, 0.31], [0.24, 0.87], [0.76, 0.87]]]
+        };
+        const guideMaskCanvas = document.createElement('canvas');
+        guideMaskCanvas.width = 520;
+        guideMaskCanvas.height = 260;
+        const guideCtx = guideMaskCanvas.getContext('2d');
+        const traceGuideCanvas = document.createElement('canvas');
+        traceGuideCanvas.width = 520;
+        traceGuideCanvas.height = 260;
+        const traceGuideCtx = traceGuideCanvas.getContext('2d');
+        const brushCanvas = document.createElement('canvas');
+        brushCanvas.width = 520;
+        brushCanvas.height = 260;
+        const brushCtx = brushCanvas.getContext('2d');
+        const inkCanvas = document.createElement('canvas');
+        inkCanvas.width = 520;
+        inkCanvas.height = 260;
+        const inkCtx = inkCanvas.getContext('2d');
+        let lastPoint = null;
+
+        container.innerHTML = `
+            <div class="draw-wrap">
+                <p class="draw-target"></p>
+                <canvas class="draw-canvas" width="520" height="260" aria-label="Uppercase and lowercase letter tracing canvas"></canvas>
+                <div class="draw-controls">
+                    <button type="button" class="lesson-btn" data-action="hear">Hear letter</button>
+                    <button type="button" class="lesson-btn secondary" data-action="clear">Clear</button>
+                    <button type="button" class="lesson-btn" data-action="next">Done with this letter</button>
+                </div>
+            </div>`;
+        const canvas = container.querySelector('canvas');
+        const ctx = canvas.getContext('2d');
+        const target = container.querySelector('.draw-target');
+        const nextBtn = container.querySelector('[data-action="next"]');
+
+        function stopPlayback() {
+            if (currentAudio) {
+                try { currentAudio.pause(); currentAudio.currentTime = 0; } catch (e) {}
+                currentAudio = null;
+            }
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        }
+        function customSoundUrl(letter) {
+            return letterSounds[letter] || letterSounds[String(letter).toUpperCase()] || letterSounds[String(letter).toLowerCase()] || null;
+        }
+        function playSpeech(text) {
+            if (!('speechSynthesis' in window)) return;
+            window.speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.rate = 0.9;
+            window.speechSynthesis.speak(utter);
+        }
+        function playLetter(letter, fallbackText) {
+            const url = customSoundUrl(letter);
+            stopPlayback();
+            if (url) {
+                try {
+                    const audio = new Audio(url);
+                    currentAudio = audio;
+                    const clear = () => { if (currentAudio === audio) currentAudio = null; };
+                    audio.addEventListener('ended', clear, { once: true });
+                    audio.addEventListener('error', () => { currentAudio = null; playSpeech(fallbackText || String(letter)); }, { once: true });
+                    const playPromise = audio.play();
+                    if (playPromise && typeof playPromise.catch === 'function') {
+                        playPromise.catch(() => { currentAudio = null; playSpeech(fallbackText || String(letter)); });
+                    }
+                    return;
+                } catch (e) {
+                    currentAudio = null;
+                }
+            }
+            playSpeech(fallbackText || String(letter));
+        }
+
+        function resetInk() {
+            inkCtx.clearRect(0, 0, inkCanvas.width, inkCanvas.height);
+        }
+
+        function drawGuide(letter) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            guideCtx.clearRect(0, 0, guideMaskCanvas.width, guideMaskCanvas.height);
+            traceGuideCtx.clearRect(0, 0, traceGuideCanvas.width, traceGuideCanvas.height);
+            resetInk();
+            ctx.save();
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            const fontSize = 132;
+            ctx.font = `700 ${fontSize}px Arial, sans-serif`;
+            ctx.lineJoin = 'round';
+            ctx.strokeStyle = 'rgba(120, 120, 120, 0.28)';
+            ctx.lineWidth = 28;
+            ctx.strokeText(letter.toUpperCase(), 170, 130);
+            ctx.strokeText(letter.toLowerCase(), 350, 130);
+            ctx.fillStyle = 'rgba(170, 170, 170, 0.18)';
+            ctx.fillText(letter.toUpperCase(), 170, 130);
+            ctx.fillText(letter.toLowerCase(), 350, 130);
+            ctx.restore();
+
+            // Tolerant mask of the acceptable tracing area.
+            guideCtx.save();
+            guideCtx.textAlign = 'center';
+            guideCtx.textBaseline = 'middle';
+            guideCtx.font = `700 ${fontSize}px Arial, sans-serif`;
+            guideCtx.lineJoin = 'round';
+            guideCtx.strokeStyle = '#fff';
+            guideCtx.fillStyle = '#fff';
+            guideCtx.lineWidth = 38;
+            guideCtx.strokeText(letter.toUpperCase(), 170, 130);
+            guideCtx.strokeText(letter.toLowerCase(), 350, 130);
+            guideCtx.fillText(letter.toUpperCase(), 170, 130);
+            guideCtx.fillText(letter.toLowerCase(), 350, 130);
+            guideCtx.restore();
+            guidePixels = guideCtx.getImageData(0, 0, guideMaskCanvas.width, guideMaskCanvas.height).data;
+            drawStrokeGuide(letter);
+        }
+
+        function drawStrokeGuide(letter) {
+            const uppercaseStrokes = strokeGuides[String(letter).toUpperCase()];
+            const lowercaseStrokes = strokeGuides[String(letter).toLowerCase()];
+            if (!uppercaseStrokes || !lowercaseStrokes) {
+                tracePixels = traceGuideCtx.getImageData(0, 0, traceGuideCanvas.width, traceGuideCanvas.height).data;
+                return;
+            }
+            ctx.save();
+            ctx.strokeStyle = 'rgba(25, 118, 210, 0.82)';
+            ctx.fillStyle = 'rgba(25, 118, 210, 0.95)';
+            ctx.lineWidth = 3;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.font = 'bold 12px Arial, sans-serif';
+            const guideSets = [
+                { strokes: uppercaseStrokes, x: 120, y: 45, width: 100, height: 130 },
+                { strokes: lowercaseStrokes, x: 300, y: 55, width: 100, height: 130 }
+            ];
+            let stepNumber = 0;
+            traceGuideCtx.strokeStyle = '#fff';
+            traceGuideCtx.lineWidth = brushRadius * 1.6;
+            traceGuideCtx.lineCap = 'round';
+            traceGuideCtx.lineJoin = 'round';
+            guideSets.forEach((guideSet) => {
+                guideSet.strokes.forEach((points) => {
+                    stepNumber += 1;
+                    const coordinates = points.map(([x, y]) => ({
+                        x: guideSet.x + x * guideSet.width,
+                        y: guideSet.y + y * guideSet.height
+                    }));
+                    ctx.beginPath();
+                    ctx.moveTo(coordinates[0].x, coordinates[0].y);
+                    coordinates.slice(1).forEach(point => ctx.lineTo(point.x, point.y));
+                    ctx.stroke();
+                    traceGuideCtx.beginPath();
+                    traceGuideCtx.moveTo(coordinates[0].x, coordinates[0].y);
+                    coordinates.slice(1).forEach(point => traceGuideCtx.lineTo(point.x, point.y));
+                    traceGuideCtx.stroke();
+                    const start = coordinates[0];
+                    const end = coordinates[coordinates.length - 1];
+                    ctx.beginPath();
+                    ctx.arc(start.x, start.y, 10, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = '#fff';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(String(stepNumber), start.x, start.y);
+                    ctx.fillStyle = 'rgba(25, 118, 210, 0.95)';
+                    const previous = coordinates[coordinates.length - 2];
+                    const angle = Math.atan2(end.y - previous.y, end.x - previous.x);
+                    ctx.beginPath();
+                    ctx.moveTo(end.x, end.y);
+                    ctx.lineTo(end.x - 12 * Math.cos(angle - Math.PI / 6), end.y - 12 * Math.sin(angle - Math.PI / 6));
+                    ctx.lineTo(end.x - 12 * Math.cos(angle + Math.PI / 6), end.y - 12 * Math.sin(angle + Math.PI / 6));
+                    ctx.closePath();
+                    ctx.fill();
+                });
+            });
+            traceGuideCtx.globalCompositeOperation = 'destination-in';
+            traceGuideCtx.drawImage(guideMaskCanvas, 0, 0);
+            traceGuideCtx.globalCompositeOperation = 'source-over';
+            ctx.restore();
+            tracePixels = traceGuideCtx.getImageData(0, 0, traceGuideCanvas.width, traceGuideCanvas.height).data;
+        }
+
+        function isOnGuide(point) {
+            const x = Math.floor(point.x);
+            const y = Math.floor(point.y);
+            return x >= 0 && x < guideMaskCanvas.width && y >= 0 && y < guideMaskCanvas.height
+                && guidePixels[(y * guideMaskCanvas.width + x) * 4 + 3] > 20
+                && tracePixels[(y * traceGuideCanvas.width + x) * 4 + 3] > 20;
+        }
+
+        function paintBrushAt(point) {
+            if (!isOnGuide(point)) return;
+            brushCtx.clearRect(0, 0, brushCanvas.width, brushCanvas.height);
+            brushCtx.fillStyle = '#1d7540';
+            brushCtx.beginPath();
+            brushCtx.arc(point.x, point.y, brushRadius, 0, Math.PI * 2);
+            brushCtx.fill();
+            brushCtx.globalCompositeOperation = 'destination-in';
+            brushCtx.drawImage(guideMaskCanvas, 0, 0);
+            brushCtx.globalCompositeOperation = 'source-over';
+            inkCtx.drawImage(brushCanvas, 0, 0);
+            ctx.drawImage(brushCanvas, 0, 0);
+        }
+
+        function paintBrushAlong(from, to) {
+            const distance = Math.hypot(to.x - from.x, to.y - from.y);
+            const steps = Math.max(1, Math.ceil(distance / (brushRadius / 3)));
+            for (let step = 0; step <= steps; step += 1) {
+                const ratio = step / steps;
+                paintBrushAt({
+                    x: from.x + (to.x - from.x) * ratio,
+                    y: from.y + (to.y - from.y) * ratio
+                });
+            }
+        }
+
+        function evaluateTrace() {
+            let traceData, guideData, inkData;
+            try {
+                traceData = traceGuideCtx.getImageData(0, 0, traceGuideCanvas.width, traceGuideCanvas.height).data;
+                guideData = guideCtx.getImageData(0, 0, guideMaskCanvas.width, guideMaskCanvas.height).data;
+                inkData = inkCtx.getImageData(0, 0, inkCanvas.width, inkCanvas.height).data;
+            } catch (e) {
+                return { ok: true };
+            }
+            let guideCount = 0;
+            let inkCount = 0;
+            let inkOnGuide = 0;
+            let inkOffGuide = 0;
+            let guideCovered = 0;
+            const step = 2;
+            for (let y = 0; y < guideMaskCanvas.height; y += step) {
+                for (let x = 0; x < guideMaskCanvas.width; x += step) {
+                    const i = (y * guideMaskCanvas.width + x) * 4 + 3;
+                    const g = guideData[i] > 20;
+                    const t = traceData[i] > 20;
+                    const k = inkData[i] > 20;
+                    if (t) guideCount++;
+                    if (k) {
+                        inkCount++;
+                        if (g) inkOnGuide++; else inkOffGuide++;
+                    }
+                    if (t && k) guideCovered++;
+                }
+            }
+            if (inkCount < 40) return { ok: false, reason: 'empty' };
+            if (!guideCount) return { ok: true };
+            const coverage = guideCovered / guideCount;
+            const outside = inkOffGuide / inkCount;
+            return { ok: coverage >= 0.9 && outside <= 0.01, coverage, outside };
+        }
+
+        function setTarget() {
+            const upper = String(letters[index]).toUpperCase();
+            const lower = String(letters[index]).toLowerCase();
+            target.textContent = `Listen and trace the letters: ${upper}${lower}`;
+            drawGuide(letters[index]);
+            playLetter(letters[index], `Trace uppercase ${upper} and lowercase ${lower}`);
+            status.textContent = `Letter ${index + 1} of ${letters.length}: hold and drag along every numbered line for ${upper}${lower}.`;
+            nextBtn.textContent = index === letters.length - 1 ? 'Finish drawing activity' : `Done with ${upper}${lower}`;
+        }
+        function pos(e) {
+            const r = canvas.getBoundingClientRect();
+            const p = e.touches ? e.touches[0] : e;
+            return { x: (p.clientX - r.left) * (canvas.width / r.width), y: (p.clientY - r.top) * (canvas.height / r.height) };
+        }
+        function start(e) {
+            drawing = true;
+            lastPoint = pos(e);
+            paintBrushAt(lastPoint);
+            e.preventDefault();
+        }
+        function move(e) {
+            if (!drawing) return;
+            const p = pos(e);
+            paintBrushAlong(lastPoint, p);
+            lastPoint = p;
+            e.preventDefault();
+        }
+        function end() {
+            drawing = false;
+            lastPoint = null;
+        }
+        canvas.addEventListener('mousedown', start); canvas.addEventListener('mousemove', move); window.addEventListener('mouseup', end);
+        canvas.addEventListener('touchstart', start, {passive:false}); canvas.addEventListener('touchmove', move, {passive:false}); canvas.addEventListener('touchend', end);
+        container.querySelector('[data-action="hear"]').addEventListener('click', () => {
+            const upper = String(letters[index]).toUpperCase();
+            const lower = String(letters[index]).toLowerCase();
+            playLetter(letters[index], `Trace uppercase ${upper} and lowercase ${lower}`);
+        });
+        container.querySelector('[data-action="clear"]').addEventListener('click', () => {
+            drawGuide(letters[index]);
+            status.textContent = `Cleared. Hold and drag along every numbered line for ${String(letters[index]).toUpperCase()}${String(letters[index]).toLowerCase()}.`;
+        });
+        container.querySelector('[data-action="next"]').addEventListener('click', () => {
+            const result = evaluateTrace();
+            if (!result.ok) {
+                if (result.reason === 'empty') {
+                    status.textContent = `Follow the numbered tracing lines for ${String(letters[index]).toUpperCase()}${String(letters[index]).toLowerCase()}.`;
+                } else {
+                    status.textContent = `Keep following the numbered lines until both letters are traced (${Math.round(result.coverage * 100)}% complete).`;
+                }
+                playSpeech('Try again');
+                return;
+            }
+            if (index < letters.length - 1) {
+                index += 1;
+                setTarget();
+            } else {
+                markDone(activity.id);
+                nextBtn.disabled = true;
+            }
+        });
+        setTarget();
+    }
+
+    activities.forEach((activity) => {
+        const container = document.getElementById(`activity-${activity.id}`);
+        const status = document.getElementById(`activity-status-${activity.id}`);
+        if (!container || !status) return;
+        if (activity.type === 'abc_bubble_match') renderBubbleMatch(activity, container, status);
+        else if (activity.type === 'letter_draw') renderLetterDraw(activity, container, status);
+        else status.textContent = 'This activity type is not available yet.';
+    });
+})();
+</script>
+{% endblock %}

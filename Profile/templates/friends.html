@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    .social-page { width: min(760px, 100%); margin: 0 auto; color: #26352c; }
+    .social-page__header { margin: 8px 0 24px; text-align: center; }
+    .social-page__header h1 { margin: 0; color: #173d2a; }
+    .social-panel { padding: 22px; border-top: 4px solid #2e9d57; background: #fff; }
+    .social-panel h2 { margin: 0; color: #173d2a; font-size: 1.2rem; }
+    .social-empty { margin: 14px 0 0; color: #65736a; }
+    .social-list { margin: 14px 0 0; padding: 0; list-style: none; }
+    .social-row { padding: 10px 0; border-bottom: 1px solid #e5ece7; }
+    .social-row:last-child { border-bottom: 0; }
+    .social-row__person { display: flex; min-width: 0; align-items: center; gap: 12px; color: #26352c; font-weight: 700; text-decoration: none; }
+    .social-row__avatar { display: grid; flex: 0 0 42px; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: #d9eee1; font-size: 1.5rem; line-height: 1; }
+    .social-row__avatar--fox { background: #ffe3c2; }
+    .social-row__avatar--dragon { background: #dce8f8; }
+    .social-row__avatar--star { background: #fff0bd; }
+    .social-row__name { overflow: hidden; text-overflow: ellipsis; }
+    .social-back { display: inline-block; margin: 22px 0; color: #1d7540; font-weight: 700; }
+    @media (max-width: 480px) { .social-panel { padding: 18px 14px; } }
+</style>
+
+<main class="social-page">
+    <header class="social-page__header">
+        <h1>Friends</h1>
+    </header>
+
+    <section class="social-panel" aria-labelledby="friends-list-heading">
+        <h2 id="friends-list-heading">People who follow you</h2>
+        {% if friends_list %}
+            <ul class="social-list">
+                {% for person in friends_list %}
+                    <li class="social-row">
+                        <a class="social-row__person" href="{% url 'user_profile' person.user.username %}">
+                            <span class="social-row__avatar social-row__avatar--{{ person.avatar }}" aria-hidden="true">
+                                {% if person.avatar == "fox" %}🦊{% elif person.avatar == "dragon" %}🐉{% elif person.avatar == "star" %}🌟{% else %}🧭{% endif %}
+                            </span>
+                            <span class="social-row__name">{% if person.display_name %}{{ person.display_name }}{% else %}{{ person.user.username }}{% endif %}</span>
+                        </a>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="social-empty">No one follows you yet.</p>
+        {% endif %}
+    </section>
+
+    <a class="social-back" href="{% url 'profile' %}">Back to profile</a>
+</main>
+{% endblock %}

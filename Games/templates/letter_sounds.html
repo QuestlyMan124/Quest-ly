@@ -1,0 +1,329 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<style>
+    .letters-page {
+        width: min(860px, 100%);
+        margin: 0 auto;
+        color: #26352c;
+    }
+
+    .letters-header {
+        margin: 8px 0 22px;
+        text-align: center;
+    }
+
+    .letters-header__eyebrow {
+        margin: 0;
+        color: #53755f;
+        font-size: 0.75rem;
+        font-weight: 800;
+        letter-spacing: 0.12em;
+    }
+
+    .letters-header h1 {
+        margin: 6px 0;
+        color: #173d2a;
+        font-size: 2rem;
+    }
+
+    .letters-header p {
+        margin: 0;
+        color: #65736a;
+    }
+
+    .letters-card {
+        margin-bottom: 18px;
+        padding: 22px;
+        border-top: 4px solid #ff8c1a;
+        border-radius: 8px;
+        background: #fff;
+        box-shadow: 0 10px 24px rgba(31, 70, 46, 0.08);
+    }
+
+    .letters-display {
+        text-align: center;
+    }
+
+    .letters-display__pair {
+        margin: 0;
+        color: #173d2a;
+        font-size: clamp(2.4rem, 7vw, 4.2rem);
+        font-weight: 800;
+        line-height: 1.1;
+    }
+
+    .letters-display__word {
+        margin: 6px 0 0;
+        color: #1d7540;
+        font-size: clamp(1.4rem, 4vw, 2rem);
+        font-weight: 700;
+        text-transform: capitalize;
+    }
+
+    .letters-controls {
+        display: grid;
+        gap: 12px;
+        justify-items: center;
+        margin-top: 18px;
+    }
+
+    .letters-word-field {
+        display: grid;
+        gap: 6px;
+        width: min(360px, 100%);
+        text-align: left;
+    }
+
+    .letters-word-field label {
+        color: #173d2a;
+        font-weight: 700;
+    }
+
+    .letters-word-field input {
+        box-sizing: border-box;
+        width: 100%;
+        padding: 11px 12px;
+        border: 1px solid #b8c9bc;
+        border-radius: 6px;
+        font: inherit;
+        color: #202b23;
+    }
+
+    .letters-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        justify-content: center;
+    }
+
+    .letters-btn {
+        padding: 11px 18px;
+        border: 0;
+        border-radius: 6px;
+        background: #2e9d57;
+        color: #fff;
+        font: inherit;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    .letters-btn:hover,
+    .letters-btn:focus-visible {
+        background: #1d7540;
+    }
+
+    .letters-btn--secondary {
+        background: #e4f2e8;
+        color: #1d7540;
+    }
+
+    .letters-btn--secondary:hover,
+    .letters-btn--secondary:focus-visible {
+        background: #d3e8da;
+    }
+
+    .letters-hint {
+        margin: 0;
+        color: #65736a;
+        font-size: 0.95rem;
+        text-align: center;
+    }
+
+    .letters-grid-card h2 {
+        margin: 0 0 14px;
+        color: #173d2a;
+        font-size: 1.2rem;
+        text-align: center;
+    }
+
+    .letters-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(52px, 1fr));
+        gap: 10px;
+    }
+
+    .letter-tile {
+        display: grid;
+        place-items: center;
+        min-height: 56px;
+        padding: 8px;
+        border: 2px solid #d5e2d8;
+        border-radius: 10px;
+        background: #f8fbf9;
+        color: #173d2a;
+        font: inherit;
+        font-size: 1.35rem;
+        font-weight: 800;
+        line-height: 1;
+        cursor: pointer;
+        transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+    }
+
+    .letter-tile:hover,
+    .letter-tile:focus-visible {
+        border-color: #2e9d57;
+        background: #eff8f1;
+        transform: translateY(-1px);
+    }
+
+    .letter-tile.is-selected {
+        border-color: #ff8c1a;
+        background: #fff3e6;
+        box-shadow: inset 0 0 0 1px #ff8c1a;
+    }
+
+    .letters-back {
+        display: inline-block;
+        margin: 4px 0 22px;
+        color: #1d7540;
+        font-weight: 700;
+        text-decoration: none;
+    }
+
+    @media (max-width: 520px) {
+        .letters-card {
+            padding: 18px 14px;
+        }
+    }
+</style>
+
+<section class="letters-page" aria-labelledby="letters-title">
+    <header class="letters-header">
+        <p class="letters-header__eyebrow">SOUND IT OUT</p>
+        <h1 id="letters-title">Letter sounds</h1>
+        <p>Click a letter to hear the letter, then the word you chose.</p>
+    </header>
+
+    <section class="letters-card letters-display" aria-live="polite">
+        <p class="letters-display__pair" id="letter-pair">Aa</p>
+        <p class="letters-display__word" id="letter-word">apple</p>
+
+        <div class="letters-controls">
+            <div class="letters-word-field">
+                <label for="word-input">Word for <span id="word-for-letter">A</span></label>
+                <input id="word-input" type="text" name="word" maxlength="40" autocomplete="off" inputmode="text" />
+            </div>
+            <div class="letters-actions">
+                <button type="button" class="letters-btn" id="play-sound">Play sound</button>
+            </div>
+            <p class="letters-hint">Tip: change the word to any word you choose, then tap the letter or Play sound.</p>
+        </div>
+    </section>
+
+    <section class="letters-card letters-grid-card" aria-labelledby="choose-letter-heading">
+        <h2 id="choose-letter-heading">Choose a letter</h2>
+        <div class="letters-grid" id="letters-grid" role="list">
+            {% for ch in "ABCDEFGHIJKLMNOPQRSTUVWXYZ" %}
+                <button type="button" class="letter-tile{% if forloop.first %} is-selected{% endif %}" data-letter="{{ ch }}" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}">
+                    {{ ch }}
+                </button>
+            {% endfor %}
+        </div>
+    </section>
+
+    <a class="letters-back" href="{% url 'games' %}">&larr; Back to games</a>
+</section>
+
+<script>
+    (function () {
+        const defaults = {
+            A: "apple", B: "ball", C: "cat", D: "dog", E: "elephant", F: "fish",
+            G: "grapes", H: "hat", I: "igloo", J: "jam", K: "kite", L: "lion",
+            M: "moon", N: "nest", O: "octopus", P: "pig", Q: "queen", R: "rainbow",
+            S: "sun", T: "turtle", U: "umbrella", V: "violin", W: "whale",
+            X: "xylophone", Y: "yo-yo", Z: "zebra"
+        };
+
+        const storageKey = "questly-letter-words";
+        let words = Object.assign({}, defaults);
+        try {
+            const saved = JSON.parse(localStorage.getItem(storageKey) || "{}");
+            if (saved && typeof saved === "object") {
+                words = Object.assign(words, saved);
+            }
+        } catch (e) {}
+
+        const grid = document.getElementById("letters-grid");
+        const pairEl = document.getElementById("letter-pair");
+        const wordEl = document.getElementById("letter-word");
+        const wordInput = document.getElementById("word-input");
+        const wordForLetter = document.getElementById("word-for-letter");
+        const playBtn = document.getElementById("play-sound");
+        let current = "A";
+
+        function getWord(letter) {
+            const value = (words[letter] || defaults[letter] || "").trim();
+            return value || defaults[letter] || "";
+        }
+
+        function updateDisplay() {
+            const word = getWord(current);
+            pairEl.textContent = current.toUpperCase() + current.toLowerCase();
+            wordEl.textContent = word;
+            wordInput.value = word;
+            wordForLetter.textContent = current.toUpperCase();
+            grid.querySelectorAll(".letter-tile").forEach((btn) => {
+                const selected = btn.dataset.letter === current;
+                btn.classList.toggle("is-selected", selected);
+                btn.setAttribute("aria-pressed", selected ? "true" : "false");
+            });
+        }
+
+        function saveWord() {
+            const value = wordInput.value.trim();
+            if (value) {
+                words[current] = value;
+            } else {
+                words[current] = defaults[current];
+            }
+            try {
+                localStorage.setItem(storageKey, JSON.stringify(words));
+            } catch (e) {}
+            updateDisplay();
+        }
+
+        function speakCurrent() {
+            saveWord();
+            const word = getWord(current);
+            if (!("speechSynthesis" in window)) {
+                return;
+            }
+            window.speechSynthesis.cancel();
+            const letterUtterance = new SpeechSynthesisUtterance(current);
+            letterUtterance.lang = "en-US";
+            letterUtterance.rate = 0.9;
+            const wordUtterance = new SpeechSynthesisUtterance(word);
+            wordUtterance.lang = "en-US";
+            wordUtterance.rate = 0.9;
+            window.speechSynthesis.speak(letterUtterance);
+            window.speechSynthesis.speak(wordUtterance);
+        }
+
+        grid.addEventListener("click", (event) => {
+            const btn = event.target.closest(".letter-tile");
+            if (!btn) return;
+            current = btn.dataset.letter;
+            updateDisplay();
+            speakCurrent();
+        });
+
+        wordInput.addEventListener("change", () => {
+            saveWord();
+        });
+
+        wordInput.addEventListener("keydown", (event) => {
+            if (event.key === "Enter") {
+                event.preventDefault();
+                saveWord();
+                speakCurrent();
+            }
+        });
+
+        playBtn.addEventListener("click", speakCurrent);
+
+        updateDisplay();
+    })();
+</script>
+{% endblock %}

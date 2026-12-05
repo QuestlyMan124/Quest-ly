@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    .social-page { width: min(760px, 100%); margin: 0 auto; color: #26352c; }
+    .social-page__header { margin: 8px 0 24px; text-align: center; }
+    .social-page__header h1 { margin: 0; color: #173d2a; }
+    .social-panel { margin-bottom: 20px; padding: 22px; border-top: 4px solid #2e9d57; background: #fff; }
+    .social-panel h2 { margin: 0; color: #173d2a; font-size: 1.2rem; }
+    .social-panel__description, .social-empty { margin: 8px 0 0; color: #65736a; }
+    .social-list { margin: 14px 0 0; padding: 0; list-style: none; }
+    .social-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #e5ece7; }
+    .social-row:last-child { border-bottom: 0; }
+    .social-row__person { display: flex; min-width: 0; align-items: center; gap: 12px; color: #26352c; font-weight: 700; text-decoration: none; }
+    .social-row__avatar { display: grid; flex: 0 0 42px; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: #d9eee1; font-size: 1.5rem; line-height: 1; }
+    .social-row__avatar--fox { background: #ffe3c2; }
+    .social-row__avatar--dragon { background: #dce8f8; }
+    .social-row__avatar--star { background: #fff0bd; }
+    .social-row__name { overflow: hidden; text-overflow: ellipsis; }
+    .social-row__action { padding: 9px 14px; border: 0; border-radius: 6px; background: #2e9d57; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+    .social-row__action:hover { background: #1d7540; }
+    .social-search { display: flex; gap: 8px; margin-top: 16px; }
+    .social-search input { flex: 1; min-width: 0; padding: 10px 12px; border: 1px solid #b8d5c1; border-radius: 6px; font: inherit; }
+    .social-search button { padding: 10px 16px; border: 0; border-radius: 6px; background: #2e9d57; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+    .social-back { display: inline-block; margin: 2px 0 20px; color: #1d7540; font-weight: 700; }
+    @media (max-width: 480px) { .social-panel { padding: 18px 14px; } .social-row { gap: 8px; } .social-row__action { padding: 8px 10px; } }
+</style>
+
+<main class="social-page">
+    <header class="social-page__header">
+        <h1>Following</h1>
+    </header>
+
+    <section class="social-panel" aria-labelledby="following-list-heading">
+        <h2 id="following-list-heading">People you follow</h2>
+        {% if following_list %}
+            <ul class="social-list">
+                {% for person in following_list %}
+                    <li class="social-row">
+                        <a class="social-row__person" href="{% url 'user_profile' person.user.username %}">
+                            <span class="social-row__avatar social-row__avatar--{{ person.avatar }}" aria-hidden="true">
+                                {% if person.avatar == "fox" %}🦊{% elif person.avatar == "dragon" %}🐉{% elif person.avatar == "star" %}🌟{% else %}🧭{% endif %}
+                            </span>
+                            <span class="social-row__name">{% if person.display_name %}{{ person.display_name }}{% else %}{{ person.user.username }}{% endif %}</span>
+                        </a>
+                        <form method="post" action="{% url 'toggle_follow' person.user.username %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="next" value="{% url 'following' %}">
+                            <button class="social-row__action" type="submit">Unfollow</button>
+                        </form>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="social-empty">You are not following anyone yet.</p>
+        {% endif %}
+    </section>
+
+    <section class="social-panel" aria-labelledby="find-people-heading">
+        <h2 id="find-people-heading">Find people to follow</h2>
+        <p class="social-panel__description">Search by username or display name.</p>
+        <form class="social-search" method="get" action="{% url 'following' %}">
+            <input type="search" name="q" value="{{ query }}" placeholder="Search adventurers" aria-label="Search users to follow">
+            <button type="submit">Search</button>
+        </form>
+        {% if search_results %}
+            <ul class="social-list">
+                {% for person in search_results %}
+                    <li class="social-row">
+                        <a class="social-row__person" href="{% url 'user_profile' person.user.username %}">
+                            <span class="social-row__avatar social-row__avatar--{{ person.avatar }}" aria-hidden="true">
+                                {% if person.avatar == "fox" %}🦊{% elif person.avatar == "dragon" %}🐉{% elif person.avatar == "star" %}🌟{% else %}🧭{% endif %}
+                            </span>
+                            <span class="social-row__name">{% if person.display_name %}{{ person.display_name }}{% else %}{{ person.user.username }}{% endif %}</span>
+                        </a>
+                        <form method="post" action="{% url 'toggle_follow' person.user.username %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="next" value="{% url 'following' %}{% if query %}?q={{ query|urlencode }}{% endif %}">
+                            <button class="social-row__action" type="submit">
+                                {% if person.pk in followed_ids %}Unfollow{% else %}Follow{% endif %}
+                            </button>
+                        </form>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% elif query %}
+            <p class="social-empty">No users matched “{{ query }}”.</p>
+        {% else %}
+            <p class="social-empty">No other adventurers to show yet.</p>
+        {% endif %}
+    </section>
+
+    <a class="social-back" href="{% url 'profile' %}">Back to profile</a>
+</main>
+{% endblock %}
