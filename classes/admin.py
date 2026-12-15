@@ -6,6 +6,7 @@ from .models import (
     ClassMembership,
     ClassModel,
     ClassTask,
+    ClassUnit,
     FamilyTaskTemplate,
     LessonActivity,
     LetterSoundClip,
@@ -82,6 +83,13 @@ class ClassMembershipAdmin(admin.ModelAdmin):
     search_fields = ("user__username", "user__email", "class_model__name")
 
 
+@admin.register(ClassUnit)
+class ClassUnitAdmin(admin.ModelAdmin):
+    list_display = ("name", "class_model", "order")
+    list_filter = ("class_model",)
+    search_fields = ("name", "class_model__name")
+
+
 class TaskQuestionInline(admin.TabularInline):
     model = TaskQuestion
     extra = 0
@@ -115,6 +123,7 @@ class LessonActivityInline(admin.StackedInline):
         "title",
         "activity_type",
         "letters",
+        "words",
         "letter_sound_template",
         "instructions",
         "order",
@@ -123,11 +132,11 @@ class LessonActivityInline(admin.StackedInline):
 
 @admin.register(ClassTask)
 class ClassTaskAdmin(admin.ModelAdmin):
-    list_display = ("title", "class_model", "order", "is_test", "game", "points")
-    list_filter = ("class_model", "is_test")
+    list_display = ("title", "class_model", "unit", "order", "is_test", "game", "points")
+    list_filter = ("class_model", "unit", "is_test")
     search_fields = ("title", "class_model__name")
     list_editable = ("is_test",)
-    fields = ("class_model", "title", "order", "game", "is_test", "did_you_know")
+    fields = ("class_model", "unit", "title", "order", "game", "is_test", "did_you_know")
     inlines = (
         TaskParagraphInline,
         TaskImageInline,

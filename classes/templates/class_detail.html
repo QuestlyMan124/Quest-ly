@@ -52,6 +52,10 @@
     .context-menu button:hover, .context-menu button:focus { background: #eaf4ec; }
     .quest-item[draggable="true"] { cursor: grab; }
     .quest-item.is-dragging { opacity: .45; }
+    .unit-heading { width: 100%; margin: 8px 0 4px; padding: 10px 14px; border-left: 5px solid #2e9d57; border-radius: 8px; background: #edf6ef; color: #173d2a; }
+    .unit-heading h2 { margin: 0; font-size: 1.05rem; }
+    .unit-heading p { margin: 3px 0 0; color: #617266; font-size: .9rem; }
+    .unit-fields { display: grid; gap: 8px; }
     .quest-node__controls { display: flex; gap: 6px; }
     .quest-node__controls button { padding: 4px 8px; border: 1px solid #b8c9bd; border-radius: 6px; background: white; color: #1d7540; cursor: pointer; }
     .quest-game-unavailable { color: #617266; }
@@ -83,6 +87,7 @@
 
     {% if can_manage_path %}
         <div class="path-tools">
+            <button type="button" id="open-unit-editor">Create unit</button>
             <button type="button" id="open-task-editor">{% if class_item.family_child_id %}Create lesson{% else %}Create task{% endif %}</button>
             <button type="button" id="open-test-editor">Create test</button>
             <button type="button" id="open-game-editor">Add game</button>
@@ -139,6 +144,17 @@
                     <label for="{{ task_form.title.id_for_label }}">Title</label>
                     {{ task_form.title }}
                     {{ task_form.title.errors }}
+                </div>
+                <div id="unit-field">
+                    <label for="{{ task_form.unit.id_for_label }}">Unit</label>
+                    {{ task_form.unit }}
+                    {{ task_form.unit.errors }}
+                </div>
+                <div id="unit-fields" class="unit-fields" hidden>
+                    <label for="unit-name">Unit name</label>
+                    <input id="unit-name" name="unit_name" maxlength="150" placeholder="Unit 1">
+                    <label for="unit-description">Unit description</label>
+                    <textarea id="unit-description" name="unit_description" rows="3"></textarea>
                 </div>
                 <div id="game-field" hidden>
                     <label for="{{ task_form.game.id_for_label }}">Choose a game</label>
@@ -202,6 +218,16 @@
         <ol class="quest-list" id="quest-list">
             {% for task in tasks %}
                 <li class="quest-item" data-item-id="{{ task.id }}"{% if can_manage_path %} data-delete-url="{% url 'delete_path_item' class_item.id task.id %}" draggable="true"{% endif %}>
+                        {% ifchanged task.unit_id %}
+                            <div class="unit-heading">
+                                {% if task.unit %}
+                                    <h2>{{ task.unit.name }}</h2>
+                                    {% if task.unit.description %}<p>{{ task.unit.description }}</p>{% endif %}
+                                {% else %}
+                                    <h2>Unsorted</h2>
+                                {% endif %}
+                            </div>
+                        {% endifchanged %}
                         {% if task.is_game %}
                             <a class="quest-node" href="{% url 'class_game' class_item.id task.id %}">
                         {% else %}
@@ -226,6 +252,7 @@
     {% endif %}
     {% if can_manage_path %}
         <div class="context-menu" id="path-context-menu" role="menu" hidden>
+            <button type="button" role="menuitem" data-add-type="unit">Create unit</button>
             <button type="button" role="menuitem" data-add-type="task">Add task</button>
             <button type="button" role="menuitem" data-add-type="test">Add test</button>
             <button type="button" role="menuitem" data-add-type="game">Add game</button>
@@ -250,6 +277,8 @@
                 const typeInput = document.getElementById('item-type');
                 const contextMenu = document.getElementById('path-context-menu');
                 const titleField = document.getElementById('title-field');
+                const unitField = document.getElementById('unit-field');
+                const unitFields = document.getElementById('unit-fields');
                 const gameField = document.getElementById('game-field');
                 const questionsField = document.getElementById('questions-field');
                 const saveButton = document.getElementById('save-path-item');
@@ -267,10 +296,12 @@
                 function configureEditor(type) {
                     typeInput.value = type;
                     editor.hidden = false;
-                    titleField.hidden = type === 'game';
+                    titleField.hidden = type === 'game' || type === 'unit';
+                    unitField.hidden = type === 'unit';
+                    unitFields.hidden = type !== 'unit';
                     gameField.hidden = type !== 'game';
-                    questionsField.hidden = type === 'game';
-                    saveButton.textContent = type === 'test' ? 'Add test' : type === 'game' ? 'Add game' : 'Add task';
+                    questionsField.hidden = type === 'game' || type === 'unit';
+                    saveButton.textContent = type === 'test' ? 'Add test' : type === 'game' ? 'Add game' : type === 'unit' ? 'Create unit' : 'Add task';
                     if (type === 'task') {
                         document.getElementById('open-task-editor').focus();
                     }
@@ -301,6 +332,7 @@
                 }
 
                 document.getElementById('open-task-editor').addEventListener('click', () => configureEditor('task'));
+                document.getElementById('open-unit-editor').addEventListener('click', () => configureEditor('unit'));
                 document.getElementById('open-test-editor').addEventListener('click', () => configureEditor('test'));
                 document.getElementById('open-game-editor').addEventListener('click', () => configureEditor('game'));
                 document.getElementById('close-editor').addEventListener('click', () => { editor.hidden = true; });

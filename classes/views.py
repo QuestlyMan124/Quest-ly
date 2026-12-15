@@ -19,6 +19,7 @@ from .models import (
     ClassMembership,
     ClassModel,
     ClassTask,
+    ClassUnit,
     TaskCompletion,
 )
 
@@ -395,7 +396,7 @@ def _class_progress(request, class_item):
         else request.user
     )
     tasks = list(
-        class_item.tasks.select_related("game").prefetch_related("questions")
+        class_item.tasks.select_related("game", "unit").prefetch_related("questions")
     )
     learning_tasks = [task for task in tasks if not task.is_game]
     completed_ids = set(
@@ -451,6 +452,7 @@ def _class_page_context(request, class_item):
             .order_by("user__username")
         )
         context["task_form"] = ClassTaskCreationForm()
+        context["task_form"].fields["unit"].queryset = class_item.units.all()
         context["question_formset"] = TaskQuestionFormSet(instance=ClassTask())
         context["selected_item_type"] = "task"
     return context
@@ -458,6 +460,11 @@ def _class_page_context(request, class_item):
 
 def _next_path_order(class_item):
     last_order = class_item.tasks.aggregate(max_order=Max("order"))["max_order"]
+    return (last_order or 0) + 1
+
+
+def _next_unit_order(class_item):
+    last_order = class_item.units.aggregate(max_order=Max("order"))["max_order"]
     return (last_order or 0) + 1
 
 
@@ -499,12 +506,30 @@ def create_path_item(request, class_id):
     class_item = _get_manageable_class(request.user, class_id)
     item_type = request.POST.get("item_type", "")
     task_form = ClassTaskCreationForm(request.POST)
+    task_form.fields["unit"].queryset = class_item.units.all()
     question_formset = TaskQuestionFormSet(
         request.POST,
         instance=ClassTask(),
     )
 
-    if item_type == "game":
+    if item_type == "unit":
+        name = request.POST.get("unit_name", "").strip()
+        description = request.POST.get("unit_description", "").strip()
+        if name:
+            if class_item.units.filter(name__iexact=name).exists():
+                task_form.add_error(None, "A unit with that name already exists.")
+            else:
+                unit = ClassUnit.objects.create(
+                    class_model=class_item,
+                    name=name,
+                    description=description,
+                    order=_next_unit_order(class_item),
+                )
+                messages.success(request, f"{unit.name} was created.")
+                return redirect("class_detail", class_id=class_item.id)
+        else:
+            task_form.add_error(None, "Enter a unit name.")
+    elif item_type == "game":
         task_form.fields["title"].required = False
         if task_form.is_valid() and task_form.cleaned_data.get("game"):
             game = task_form.cleaned_data["game"]
@@ -827,6 +852,7 @@ def task_detail(request, task_id):
                 "title": activity.title,
                 "type": activity.activity_type,
                 "letters": activity.letter_list,
+                "words": [word.strip() for word in (getattr(activity, "words", "") or "").split(",") if word.strip()],
                 "instructions": activity.instructions,
                 "letter_sounds": letter_sounds,
             }

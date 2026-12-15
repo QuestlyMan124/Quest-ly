@@ -11,6 +11,7 @@ from .models import (
     ClassMembership,
     ClassModel,
     ClassTask,
+    ClassUnit,
     LessonActivity,
     TaskCompletion,
     TaskQuestion,
@@ -335,6 +336,49 @@ class ClassLearningTests(TestCase):
             order=2,
         )
 
+    def test_word_fill_activity_payload_includes_letters_and_words(self):
+        task = ClassTask.objects.create(
+            class_model=self.class_item,
+            title="Word fill",
+            order=3,
+        )
+        LessonActivity.objects.create(
+            task=task,
+            title="Complete the words",
+            activity_type="letter_word_fill",
+            letters="A,P",
+            words="apple,pear",
+        )
+
+        response = self.client.get(reverse("task_detail", args=[task.id]))
+
+        self.assertEqual(response.status_code, 200)
+        payload = response.context["lesson_payload"]
+        self.assertEqual(payload[0]["type"], "letter_word_fill")
+        self.assertEqual(payload[0]["letters"], ["A", "P"])
+        self.assertEqual(payload[0]["words"], ["apple", "pear"])
+
+    def test_word_to_starting_letter_activity_payload_is_available(self):
+        task = ClassTask.objects.create(
+            class_model=self.class_item,
+            title="Starting letters",
+            order=3,
+        )
+        LessonActivity.objects.create(
+            task=task,
+            title="Match words to their starting letters",
+            activity_type="word_letter_fill",
+            letters="B,C,D",
+            words="ball,cat,dog",
+        )
+
+        response = self.client.get(reverse("task_detail", args=[task.id]))
+
+        self.assertEqual(response.status_code, 200)
+        payload = response.context["lesson_payload"]
+        self.assertEqual(payload[0]["type"], "word_letter_fill")
+        self.assertEqual(payload[0]["words"], ["ball", "cat", "dog"])
+
     def test_class_page_shows_winding_task_path_and_points(self):
         response = self.client.get(reverse("class_detail", args=[self.class_item.id]))
 
@@ -607,6 +651,30 @@ class ClassPathManagementTests(TestCase):
             response,
             f'data-delete-url="{reverse("delete_path_item", args=[self.class_item.pk, task.pk])}"',
         )
+
+    def test_teacher_can_create_a_unit_and_assign_a_task_to_it(self):
+        unit_response = self.client.post(
+            reverse("create_path_item", args=[self.class_item.pk]),
+            {
+                "item_type": "unit",
+                "unit_name": "Unit 1",
+                "unit_description": "Letters and sounds",
+            },
+        )
+        unit = ClassUnit.objects.get(class_model=self.class_item, name="Unit 1")
+        task_response = self.client.post(
+            reverse("create_path_item", args=[self.class_item.pk]),
+            {
+                "item_type": "task",
+                "title": "Letter practice",
+                "unit": str(unit.pk),
+                **self.question_data(),
+            },
+        )
+
+        self.assertRedirects(unit_response, reverse("class_detail", args=[self.class_item.pk]))
+        self.assertRedirects(task_response, reverse("class_detail", args=[self.class_item.pk]))
+        self.assertEqual(ClassTask.objects.get(title="Letter practice").unit, unit)
 
     def test_teacher_can_create_a_task_with_questions_for_their_class(self):
         response = self.client.post(

@@ -4,7 +4,7 @@ from django.forms import inlineformset_factory
 from Games.models import Game
 from users.models import UserProfile
 
-from .models import ClassGroup, ClassModel, ClassTask, TaskQuestion
+from .models import ClassGroup, ClassModel, ClassTask, ClassUnit, TaskQuestion
 
 
 class ClassCreationForm(forms.ModelForm):
@@ -43,7 +43,7 @@ class ClassTaskCreationForm(forms.ModelForm):
 
     class Meta:
         model = ClassTask
-        fields = ("title", "game")
+        fields = ("title", "unit", "game")
         widgets = {"title": forms.TextInput(attrs={"maxlength": 150})}
 
 

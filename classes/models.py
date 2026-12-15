@@ -80,6 +80,26 @@ class ClassModel(models.Model):
         return self.name
 
 
+class ClassUnit(models.Model):
+    class_model = models.ForeignKey(
+        ClassModel,
+        on_delete=models.CASCADE,
+        related_name="units",
+    )
+    name = models.CharField(max_length=150)
+    description = models.TextField(blank=True)
+    order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ("order", "id")
+        verbose_name = "Class unit"
+        verbose_name_plural = "Class units"
+        unique_together = ("class_model", "name")
+
+    def __str__(self):
+        return f"{self.class_model.name} - {self.name}"
+
+
 class ClassMembership(models.Model):
     ROLE_CHOICES = (
         ("student", "Student"),
@@ -115,6 +135,13 @@ class ClassTask(models.Model):
         ClassModel,
         on_delete=models.CASCADE,
         related_name="tasks",
+    )
+    unit = models.ForeignKey(
+        ClassUnit,
+        on_delete=models.SET_NULL,
+        related_name="tasks",
+        null=True,
+        blank=True,
     )
     title = models.CharField(max_length=150)
     order = models.PositiveIntegerField(default=0)
@@ -316,7 +343,9 @@ class LetterSoundClip(models.Model):
 class LessonActivity(models.Model):
     ACTIVITY_TYPE_CHOICES = (
         ("abc_bubble_match", "ABC bubble match (sound and match letters)"),
-        ("letter_draw", "Letter drawing (sound and draw the letter)"),
+        ("letter_trace", "Letter tracing (trace uppercase and lowercase letters)"),
+        ("letter_word_fill", "Letter word fill (drag a letter into a word)"),
+        ("word_letter_fill", "Word to starting letter (drag the starting letter)"),
     )
 
     task = models.ForeignKey(
@@ -330,6 +359,10 @@ class LessonActivity(models.Model):
         max_length=120,
         default="A,B,C",
         help_text="Comma-separated letters used by this activity, for example: A,B,C or a,b,c.",
+    )
+    words = models.TextField(
+        blank=True,
+        help_text="Optional comma-separated words for word-fill and word-to-letter activities, for example: apple,ball,cat.",
     )
     letter_sound_template = models.ForeignKey(
         LetterSoundTemplate,

@@ -38,6 +38,26 @@
     .draw-target { font-size: 1.1rem; font-weight: 800; color: #173d2a; }
     .draw-canvas { width: 100%; max-width: 520px; height: 260px; border: 2px dashed #8fb996; border-radius: 12px; background: #fff; touch-action: none; }
     .draw-controls { display: flex; flex-wrap: wrap; gap: 8px; }
+    .word-fill { display: grid; gap: 16px; justify-items: center; }
+    .word-fill-progress { margin: 0; color: #617266; font-weight: 700; }
+    .word-slot { display: grid; min-height: 74px; min-width: 220px; place-items: center; border: 3px dashed #79a98a; border-radius: 14px; background: #f4faf5; font-size: clamp(2rem, 8vw, 3.2rem); font-weight: 800; letter-spacing: .06em; color: #173d2a; }
+    .word-slot.is-ready { border-style: solid; border-color: #2e9d57; background: #eaf4ec; }
+    .word-letter-bank { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+    .word-letter { min-width: 68px; min-height: 68px; border: 0; border-radius: 16px; background: #ffca58; color: #4b3510; font-size: 2rem; font-weight: 900; cursor: grab; box-shadow: 0 5px 12px rgba(112, 79, 16, .16); touch-action: none; }
+    .word-letter:active { cursor: grabbing; }
+    .word-target { display: grid; min-height: 74px; min-width: 220px; place-items: center; border: 3px dashed #79a98a; border-radius: 14px; background: #f4faf5; color: #173d2a; font-size: 2.2rem; font-weight: 900; }
+    .word-target.is-ready { border-style: solid; border-color: #2e9d57; background: #eaf4ec; }
+    .word-letter.is-hint { outline: 5px solid #ffb000; box-shadow: 0 0 18px rgba(255, 176, 0, .85); transform: scale(1.08); }
+    .word-to-letter-board { display: grid; gap: 18px; }
+    .word-card-bank { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+    .word-card { min-width: 110px; min-height: 62px; border: 0; border-radius: 14px; background: #dff1e5; color: #173d2a; font-size: 1.35rem; font-weight: 900; cursor: grab; box-shadow: 0 5px 12px rgba(31, 70, 46, .12); touch-action: none; }
+    .word-card:active { cursor: grabbing; }
+    .word-card.matched { opacity: .45; cursor: default; box-shadow: none; }
+    .word-card.is-hint { outline: 5px solid #ffb000; box-shadow: 0 0 18px rgba(255, 176, 0, .85); transform: scale(1.05); }
+    .letter-drop-bank { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+    .letter-drop-target { display: grid; min-width: 82px; min-height: 82px; place-items: center; border: 3px dashed #79a98a; border-radius: 16px; background: #f4faf5; color: #173d2a; font-size: 2.2rem; font-weight: 900; }
+    .letter-drop-target.is-ready { border-style: solid; border-color: #237d46; background: #2e9d57; color: #fff; box-shadow: 0 5px 14px rgba(35, 125, 70, .28); }
+    .letter-drop-target.is-hint { outline: 5px solid #ffb000; box-shadow: 0 0 18px rgba(255, 176, 0, .85); transform: scale(1.05); }
     @media (max-width: 700px) { .bubble-columns { grid-template-columns: 1fr; } }
 </style>
 
@@ -468,6 +488,302 @@
         status.textContent = 'Press "Say the letters" to start. Then press "Hear letter to find" and match the lit letter to its bubble.';
     }
 
+    function renderWordFill(activity, container, status) {
+        const letters = (activity.letters && activity.letters.length) ? activity.letters.slice() : ['A','B','C'];
+        const configuredWords = (activity.words && activity.words.length) ? activity.words.slice() : [];
+        const words = configuredWords.length ? configuredWords : letters.map((letter) => {
+            const examples = { A: 'apple', B: 'ball', C: 'cat', D: 'dog', E: 'elephant', F: 'fish', O: 'orange', P: 'pig', S: 'sun', T: 'turtle' };
+            return examples[String(letter).toUpperCase()] || String(letter).toLowerCase();
+        });
+        const rounds = words.filter((word) => word && /[A-Za-z]/.test(word)).map((word) => {
+            const letter = (word.match(/[A-Za-z]/) || [letters[0]])[0].toUpperCase();
+            return { word, letter, missingIndex: word.toLowerCase().indexOf(letter.toLowerCase()) };
+        }).filter((round) => round.missingIndex >= 0);
+        let roundIndex = 0;
+        const letterSounds = activity.letter_sounds || {};
+
+        container.innerHTML = `
+            <div class="word-fill">
+                <p class="word-fill-progress"></p>
+                <div class="word-slot" role="button" tabindex="0" aria-label="Letter drop area"></div>
+                <div class="word-letter-bank" aria-label="Letters"></div>
+            </div>`;
+        const slot = container.querySelector('.word-slot');
+        const bank = container.querySelector('.word-letter-bank');
+        const progress = container.querySelector('.word-fill-progress');
+        let hintTimer = null;
+
+        function playLetter(letter) {
+            const url = letterSounds[letter] || letterSounds[String(letter).toUpperCase()] || letterSounds[String(letter).toLowerCase()];
+            if (url) {
+                const audio = new Audio(url);
+                audio.play().catch(() => speak(letter));
+            } else {
+                speak(letter);
+            }
+        }
+
+        function clearHint() {
+            if (hintTimer) {
+                window.clearTimeout(hintTimer);
+                hintTimer = null;
+            }
+            bank.querySelectorAll('.word-letter.is-hint').forEach((button) => button.classList.remove('is-hint'));
+        }
+
+        function scheduleHint(letter) {
+            clearHint();
+            hintTimer = window.setTimeout(() => {
+                const hintButton = Array.from(bank.querySelectorAll('.word-letter'))
+                    .find((button) => button.dataset.letter.toUpperCase() === letter.toUpperCase());
+                if (hintButton) hintButton.classList.add('is-hint');
+                status.textContent = `Hint: try dragging ${letter}.`;
+                playLetter(letter);
+            }, 5000);
+        }
+
+        function renderRound() {
+            clearHint();
+            slot.classList.remove('is-ready');
+            if (roundIndex >= rounds.length) {
+                markDone(activity.id);
+                container.querySelector('.word-fill').innerHTML = '<p class="task-complete">Great job! You completed every word.</p>';
+                return;
+            }
+            const round = rounds[roundIndex];
+            const wordChars = round.word.split('');
+            wordChars[round.missingIndex] = '_';
+            slot.textContent = wordChars.join('');
+            progress.textContent = `Word ${roundIndex + 1} of ${rounds.length}: drag the missing letter into the word`;
+            status.textContent = `Find the letter for ${round.word}.`;
+            const choices = shuffle(Array.from(new Set([round.letter, ...letters.map((letter) => String(letter).toUpperCase())]))).slice(0, 5);
+            if (!choices.includes(round.letter)) choices[0] = round.letter;
+            bank.replaceChildren();
+            choices.forEach((letter) => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'word-letter';
+                button.draggable = true;
+                button.dataset.letter = letter;
+                button.textContent = letter;
+                button.addEventListener('dragstart', (event) => {
+                    event.dataTransfer.setData('text/plain', letter);
+                    event.dataTransfer.effectAllowed = 'move';
+                    clearHint();
+                    playLetter(letter);
+                });
+                button.addEventListener('click', () => tryLetter(letter));
+                bank.appendChild(button);
+            });
+            scheduleHint(round.letter);
+        }
+
+        function tryLetter(letter) {
+            if (roundIndex >= rounds.length) return;
+            const round = rounds[roundIndex];
+            clearHint();
+            playLetter(letter);
+            if (String(letter).toUpperCase() !== round.letter) {
+                status.textContent = `${letter} is not the missing letter. Try again.`;
+                slot.animate([{ transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'none' }], { duration: 220 });
+                scheduleHint(round.letter);
+                return;
+            }
+            slot.classList.add('is-ready');
+            slot.textContent = round.word;
+            status.textContent = `Correct! ${round.word}.`;
+            roundIndex += 1;
+            window.setTimeout(renderRound, 900);
+        }
+
+        slot.addEventListener('dragover', (event) => {
+            event.preventDefault();
+            event.dataTransfer.dropEffect = 'move';
+        });
+        slot.addEventListener('drop', (event) => {
+            event.preventDefault();
+            tryLetter(event.dataTransfer.getData('text/plain').trim());
+        });
+        renderRound();
+    }
+
+    function renderWordToLetter(activity, container, status) {
+        const configuredWords = (activity.words && activity.words.length) ? activity.words.slice() : [];
+        const letters = (activity.letters && activity.letters.length) ? activity.letters.slice() : ['A','B','C'];
+        const defaultWords = { A: 'apple', B: 'ball', C: 'cat', D: 'dog', E: 'elephant', F: 'fish', O: 'orange', P: 'pig', S: 'sun', T: 'turtle' };
+        const words = configuredWords.length
+            ? configuredWords
+            : letters.map((letter) => defaultWords[String(letter).toUpperCase()] || String(letter).toLowerCase());
+        const items = words
+            .filter((word) => word && /^[A-Za-z]/.test(word.trim()))
+            .map((word, index) => ({
+                id: index,
+                word: word.trim(),
+                letter: word.trim().charAt(0).toUpperCase(),
+                matched: false
+            }));
+        const letterSounds = activity.letter_sounds || {};
+        let hintTimer = null;
+        let selectedWordId = null;
+
+        container.innerHTML = `
+            <div class="word-to-letter-board">
+                <p class="word-fill-progress"></p>
+                <div class="word-card-bank" aria-label="Words"></div>
+                <div class="letter-drop-bank" aria-label="Starting letters"></div>
+            </div>`;
+        const wordBank = container.querySelector('.word-card-bank');
+        const letterBank = container.querySelector('.letter-drop-bank');
+        const progress = container.querySelector('.word-fill-progress');
+
+        function playLetter(letter) {
+            const url = letterSounds[letter] || letterSounds[String(letter).toUpperCase()] || letterSounds[String(letter).toLowerCase()];
+            if (url) {
+                const audio = new Audio(url);
+                audio.play().catch(() => speak(letter));
+            } else {
+                speak(letter);
+            }
+        }
+
+        function clearHint() {
+            if (hintTimer) {
+                window.clearTimeout(hintTimer);
+                hintTimer = null;
+            }
+            container.querySelectorAll('.is-hint').forEach((element) => element.classList.remove('is-hint'));
+        }
+
+        function scheduleHint() {
+            if (roundCount() === 0) return;
+            clearHint();
+            hintTimer = window.setTimeout(() => {
+                const item = items.find((entry) => !entry.matched);
+                if (!item) return;
+                const wordCard = wordBank.querySelector(`[data-word-id="${item.id}"]`);
+                const letterTarget = letterBank.querySelector(`[data-letter="${item.letter}"]`);
+                if (wordCard) wordCard.classList.add('is-hint');
+                if (letterTarget) letterTarget.classList.add('is-hint');
+                status.textContent = `Hint: drag ${item.word} to ${item.letter}.`;
+                speak(`${item.word} starts with ${item.letter}`);
+            }, 5000);
+        }
+
+        function roundCount() {
+            return items.filter((item) => !item.matched).length;
+        }
+
+        function tryWord(item, letter) {
+            clearHint();
+            if (item.matched) return;
+            speak(item.word);
+            playLetter(item.letter);
+            if (letter.toUpperCase() !== item.letter) {
+                status.textContent = `${item.word} does not start with ${letter}. Try again.`;
+                letterBank.querySelectorAll('.letter-drop-target').forEach((target) => {
+                    if (target.dataset.letter === letter) {
+                        target.animate([{ transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'none' }], { duration: 220 });
+                    }
+                });
+                scheduleHint();
+                return;
+            }
+            item.matched = true;
+            selectedWordId = null;
+            const wordCard = wordBank.querySelector(`[data-word-id="${item.id}"]`);
+            const letterTarget = letterBank.querySelector(`[data-letter="${letter}"]`);
+            if (wordCard) wordCard.classList.add('matched');
+            if (letterTarget) letterTarget.classList.add('is-ready');
+            status.textContent = `Correct! ${item.word} starts with ${item.letter}.`;
+            renderBoard();
+            if (roundCount() === 0) {
+                markDone(activity.id);
+            } else {
+                scheduleHint();
+            }
+        }
+
+        function renderBoard() {
+            clearHint();
+            const remaining = roundCount();
+            progress.textContent = remaining
+                ? `${items.length - remaining} of ${items.length} words matched`
+                : `Great job! All ${items.length} words matched.`;
+            wordBank.replaceChildren();
+            letterBank.replaceChildren();
+
+            items.forEach((item) => {
+                const wordCard = document.createElement('button');
+                wordCard.type = 'button';
+                wordCard.className = `word-card${item.matched ? ' matched' : ''}`;
+                wordCard.dataset.wordId = String(item.id);
+                wordCard.textContent = item.word;
+                wordCard.disabled = item.matched;
+                wordCard.draggable = !item.matched;
+                wordCard.addEventListener('dragstart', (event) => {
+                    event.dataTransfer.setData('text/plain', String(item.id));
+                    event.dataTransfer.effectAllowed = 'move';
+                    clearHint();
+                });
+                wordCard.addEventListener('click', () => {
+                    if (item.matched) return;
+                    selectedWordId = item.id;
+                    speak(item.word);
+                    status.textContent = `Now choose the starting letter for ${item.word}.`;
+                    scheduleHint();
+                });
+                wordBank.appendChild(wordCard);
+            });
+
+            const targetLetters = Array.from(new Set([
+                ...items.map((item) => item.letter),
+                ...letters.map((letter) => String(letter).toUpperCase())
+            ])).slice(0, 8);
+            targetLetters.forEach((letter) => {
+                const target = document.createElement('div');
+                target.className = 'letter-drop-target';
+                target.dataset.letter = letter;
+                target.textContent = letter;
+                if (items.some((item) => item.matched && item.letter === letter)) {
+                    target.classList.add('is-ready');
+                }
+                target.tabIndex = 0;
+                target.setAttribute('role', 'button');
+                target.setAttribute('aria-label', `Starting letter ${letter}`);
+                target.addEventListener('dragover', (event) => {
+                    event.preventDefault();
+                    event.dataTransfer.dropEffect = 'move';
+                });
+                target.addEventListener('drop', (event) => {
+                    event.preventDefault();
+                    const wordId = Number(event.dataTransfer.getData('text/plain'));
+                    const item = items.find((entry) => entry.id === wordId);
+                    if (item) tryWord(item, letter);
+                });
+                target.addEventListener('click', () => {
+                    if (selectedWordId === null) {
+                        status.textContent = 'Choose a word first.';
+                        return;
+                    }
+                    const item = items.find((entry) => entry.id === selectedWordId);
+                    if (item) tryWord(item, letter);
+                });
+                letterBank.appendChild(target);
+            });
+
+            if (remaining === 0) {
+                wordBank.replaceChildren();
+                letterBank.replaceChildren();
+                container.querySelector('.word-to-letter-board').innerHTML = '<p class="task-complete">Great job! You matched every word to its starting letter.</p>';
+            } else {
+                status.textContent = 'Drag each word to the letter it starts with.';
+                scheduleHint();
+            }
+        }
+
+        renderBoard();
+    }
+
     function renderLetterDraw(activity, container, status) {
         const letters = (activity.letters && activity.letters.length) ? activity.letters : ['A','B','C'];
         const letterSounds = activity.letter_sounds || {};
@@ -849,7 +1165,9 @@
         const status = document.getElementById(`activity-status-${activity.id}`);
         if (!container || !status) return;
         if (activity.type === 'abc_bubble_match') renderBubbleMatch(activity, container, status);
-        else if (activity.type === 'letter_draw') renderLetterDraw(activity, container, status);
+        else if (activity.type === 'letter_word_fill') renderWordFill(activity, container, status);
+        else if (activity.type === 'word_letter_fill') renderWordToLetter(activity, container, status);
+        else if (activity.type === 'letter_trace' || activity.type === 'letter_draw') renderLetterDraw(activity, container, status);
         else status.textContent = 'This activity type is not available yet.';
     });
 })();
