@@ -1,9 +1,26 @@
 from django import forms
+from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth import get_user_model
 
 from classes.models import FamilyTaskTemplate
+from .captcha import verify_turnstile_token
 
 User = get_user_model()
+
+
+class TurnstileFormMixin:
+    def clean_captcha_response(self):
+        token = self.cleaned_data.get("captcha_response", "")
+        verify_turnstile_token(token)
+        return token
+
+
+class TurnstileAuthenticationForm(TurnstileFormMixin, AuthenticationForm):
+    captcha_response = forms.CharField(
+        required=False,
+        widget=forms.HiddenInput,
+        label="CAPTCHA",
+    )
 
 
 class FamilyClassForm(forms.Form):

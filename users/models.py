@@ -31,6 +31,13 @@ class UserProfile(models.Model):
         ("dragon", "Dragon"),
         ("star", "Star"),
     ]
+    SITE_THEMES = [
+        ("none", "No theme"),
+        ("earth", "Earth"),
+        ("fire", "Fire"),
+        ("water", "Water"),
+        ("air", "Air"),
+    ]
     LEAGUE_CHOICES = [
         ("bronze", "Bronze"),
         ("silver", "Silver"),
@@ -56,6 +63,12 @@ class UserProfile(models.Model):
     display_name = models.CharField(max_length=40, blank=True)
     bio = models.CharField(max_length=160, blank=True)
     avatar = models.CharField(max_length=20, choices=AVATAR_CHOICES, default="explorer")
+    login_email_notifications = models.BooleanField(default=False)
+    site_theme = models.CharField(
+        max_length=10,
+        choices=SITE_THEMES,
+        default="none",
+    )
     STREAK_THEMES = [
         ("fire", "Fire"),
         ("water", "Water"),

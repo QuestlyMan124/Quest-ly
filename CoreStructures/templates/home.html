@@ -73,4 +73,25 @@
             <a href="{% url 'games' %}" class="option-card">Games</a>
         </div>
     </section>
+
+    {% if show_notification_prompt %}
+        <div class="notification-overlay" id="notification-prompt">
+            <section class="notification-modal" role="dialog" aria-modal="true" aria-labelledby="notification-title">
+                <h2 id="notification-title">Stay in the loop?</h2>
+                <p>Get an email whenever someone logs in to your Questly account.</p>
+                <form method="post" action="{% url 'enable_login_alerts' %}">
+                    {% csrf_token %}
+                    <button class="settings-save" type="submit">Enable email alerts</button>
+                </form>
+                <button class="notification-dismiss" type="button" id="dismiss-notification-prompt">Not now</button>
+                <p><a href="{% url 'account_settings' %}">Manage notifications and website vibe</a></p>
+            </section>
+        </div>
+        <script>
+            const notificationPrompt = document.getElementById('notification-prompt');
+            document.getElementById('dismiss-notification-prompt').addEventListener('click', () => {
+                notificationPrompt.remove();
+            });
+        </script>
+    {% endif %}
 {% endblock %}

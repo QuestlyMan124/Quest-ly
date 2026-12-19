@@ -7,7 +7,7 @@
     <title>Questly</title>
     <link rel="stylesheet" href="{% static 'styles.css' %}">
 </head>
-<body>
+<body data-theme="{% if user.is_authenticated %}{{ user.profile.site_theme|default:'none' }}{% else %}none{% endif %}">
     <header class="topbar">
         <button class="menu-toggle" aria-label="Toggle navigation" aria-expanded="false">
             <span></span>

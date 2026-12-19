@@ -14,7 +14,7 @@ from django.views.decorators.http import require_POST
 
 from users.models import UserProfile
 from classes.models import ClassModel, TaskCompletion
-from .forms import ProfileEditorForm
+from .forms import AccountPreferencesForm, ProfileEditorForm
 from .models import Achievement
 
 
@@ -248,6 +248,44 @@ def edit_character(request):
         return redirect("profile")
 
     return render(request, "character_editor.html", {"form": form})
+
+
+@login_required
+def account_settings(request):
+    profile_data, _ = UserProfile.objects.get_or_create(user=request.user)
+    initial = {
+        "email": request.user.email,
+        "login_email_notifications": profile_data.login_email_notifications,
+        "site_theme": profile_data.site_theme,
+    }
+    form = AccountPreferencesForm(request.POST or None, initial=initial)
+    if request.method == "POST" and form.is_valid():
+        request.user.email = form.cleaned_data["email"]
+        request.user.save(update_fields=["email"])
+        profile_data.login_email_notifications = form.cleaned_data[
+            "login_email_notifications"
+        ]
+        profile_data.site_theme = form.cleaned_data["site_theme"]
+        profile_data.save(
+            update_fields=["login_email_notifications", "site_theme"]
+        )
+        messages.success(request, "Your account preferences were saved.")
+        return redirect("account_settings")
+
+    return render(request, "account_settings.html", {"form": form})
+
+
+@login_required
+@require_POST
+def enable_login_alerts(request):
+    if not request.user.email:
+        messages.error(request, "Add an email address before enabling login alerts.")
+        return redirect("account_settings")
+    profile_data, _ = UserProfile.objects.get_or_create(user=request.user)
+    profile_data.login_email_notifications = True
+    profile_data.save(update_fields=["login_email_notifications"])
+    messages.success(request, "Email login alerts are enabled.")
+    return redirect("home")
 
 
 @login_required

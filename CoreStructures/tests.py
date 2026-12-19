@@ -1,6 +1,8 @@
 from django.contrib.auth.models import User
-from django.test import TestCase
+from django.core import mail
+from django.test import TestCase, override_settings
 from django.urls import reverse
+from unittest.mock import patch
 
 from classes.models import (
     ClassMembership,
@@ -13,7 +15,8 @@ from users.models import ParentChildLink, UserProfile
 
 
 class RegistrationRoleTests(TestCase):
-    def test_registration_rejects_an_invalid_account_type(self):
+    @patch("CoreStructures.forms.verify_turnstile_token")
+    def test_registration_rejects_an_invalid_account_type(self, verify_token):
         response = self.client.post(
             reverse("register_form"),
             {
@@ -22,6 +25,7 @@ class RegistrationRoleTests(TestCase):
                 "password1": "a-long-random-password-987!",
                 "password2": "a-long-random-password-987!",
                 "user_type": "administrator",
+                "captcha_response": "test-token",
             },
         )
 
@@ -29,7 +33,8 @@ class RegistrationRoleTests(TestCase):
         self.assertFalse(User.objects.filter(username="invalid-role").exists())
         self.assertContains(response, "Choose a valid account type.")
 
-    def test_registration_saves_the_selected_valid_account_type(self):
+    @patch("CoreStructures.forms.verify_turnstile_token")
+    def test_registration_saves_the_selected_valid_account_type(self, verify_token):
         response = self.client.post(
             reverse("register_form"),
             {
@@ -38,12 +43,80 @@ class RegistrationRoleTests(TestCase):
                 "password1": "a-long-random-password-987!",
                 "password2": "a-long-random-password-987!",
                 "user_type": "parent",
+                "captcha_response": "test-token",
+            },
+            follow=True,
+        )
+
+        self.assertEqual(response.redirect_chain, [(reverse("home"), 302)])
+        user = User.objects.get(username="valid-parent")
+        self.assertEqual(user.profile.user_type, "parent")
+        self.assertContains(response, "Stay in the loop?")
+
+    @override_settings(TURNSTILE_SECRET_KEY="test-secret")
+    def test_registration_rejects_missing_captcha_response(self):
+        response = self.client.post(
+            reverse("register_form"),
+            {
+                "username": "missing-captcha",
+                "email": "missing@example.com",
+                "password1": "a-long-random-password-987!",
+                "password2": "a-long-random-password-987!",
+                "user_type": "student",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(User.objects.filter(username="missing-captcha").exists())
+        self.assertContains(response, "Complete the CAPTCHA")
+
+
+class LoginAlertTests(TestCase):
+    @patch("CoreStructures.forms.verify_turnstile_token")
+    @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+    def test_login_sends_email_when_login_alerts_are_enabled(self, verify_token):
+        user = User.objects.create_user(
+            username="login-alert-user",
+            password="a-long-random-password-987!",
+            email="login-alert@example.com",
+        )
+        UserProfile.objects.create(user=user, login_email_notifications=True)
+
+        response = self.client.post(
+            reverse("login"),
+            {
+                "username": user.username,
+                "password": "a-long-random-password-987!",
+                "captcha_response": "test-token",
             },
         )
 
         self.assertRedirects(response, reverse("home"))
-        user = User.objects.get(username="valid-parent")
-        self.assertEqual(user.profile.user_type, "parent")
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ["login-alert@example.com"])
+        self.assertIn("New login to your Questly account", mail.outbox[0].subject)
+
+    @patch("CoreStructures.forms.verify_turnstile_token")
+    @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+    def test_login_does_not_send_email_when_alerts_are_disabled(self, verify_token):
+        user = User.objects.create_user(
+            username="quiet-login-user",
+            password="a-long-random-password-987!",
+            email="quiet-login@example.com",
+        )
+        UserProfile.objects.create(user=user)
+
+        response = self.client.post(
+            reverse("login"),
+            {
+                "username": user.username,
+                "password": "a-long-random-password-987!",
+                "captcha_response": "test-token",
+            },
+        )
+
+        self.assertRedirects(response, reverse("home"))
+        self.assertEqual(mail.outbox, [])
 
 
 class ParentFamilyTests(TestCase):

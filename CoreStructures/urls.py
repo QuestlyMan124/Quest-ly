@@ -1,11 +1,10 @@
 # CoreStructures/urls.py
 from django.urls import path
-from django.contrib.auth import views as auth_views
 from . import views
 
 urlpatterns = [
     path("", views.home, name="home"),
-    path("login/", auth_views.LoginView.as_view(template_name="login.html"), name="login"),
+    path("login/", views.TurnstileLoginView.as_view(), name="login"),
     path("register/", views.choose_user_type, name="register"),
     path("register/form/", views.register_view, name="register_form"),
     path("logout/", views.logout_confirm, name="logout"),

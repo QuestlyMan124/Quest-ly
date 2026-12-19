@@ -32,6 +32,24 @@ class ProfileViewTests(TestCase):
         self.assertContains(response, reverse("achievements"))
         self.assertContains(response, reverse("leaderboard"))
 
+    def test_account_settings_save_email_notifications_and_website_theme(self):
+        response = self.client.post(
+            reverse("account_settings"),
+            {
+                "email": "new-address@example.com",
+                "login_email_notifications": "on",
+                "site_theme": "water",
+            },
+        )
+
+        self.assertRedirects(response, reverse("account_settings"))
+        self.user.refresh_from_db()
+        profile = UserProfile.objects.get(user=self.user)
+        self.assertEqual(self.user.email, "new-address@example.com")
+        self.assertTrue(profile.login_email_notifications)
+        self.assertEqual(profile.site_theme, "water")
+        self.assertContains(self.client.get(reverse("home")), 'data-theme="water"')
+
     def test_anonymous_visitor_is_redirected_to_login_from_own_profile(self):
         self.client.logout()
 
@@ -397,7 +415,10 @@ class ProfileViewTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'type="range"')
         self.assertContains(response, 'max="365"')
-        self.assertContains(response, "achievement_admin.js")
+        self.assertRegex(
+            response.content.decode(),
+            r"Profile/achievement_admin(?:\.[a-f0-9]+)?\.js",
+        )
 
         response = self.client.post(
             add_url,

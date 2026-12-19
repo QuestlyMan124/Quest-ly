@@ -4,9 +4,15 @@ from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.models import User
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
+from django.contrib.auth.views import LoginView
+from django.conf import settings
+from django.core.mail import send_mail
 from django.db import transaction
 from django.shortcuts import get_object_or_404, render, redirect
+from django.utils import timezone
 from django.views.decorators.http import require_POST
+import logging
+from smtplib import SMTPException
 
 from classes.models import (
     ClassMembership,
@@ -17,7 +23,14 @@ from classes.models import (
 )
 from users.models import ParentChildLink, UserProfile
 
-from .forms import FamilyClassForm
+from .forms import (
+    FamilyClassForm,
+    TurnstileAuthenticationForm,
+    TurnstileFormMixin,
+)
+
+
+logger = logging.getLogger(__name__)
 
 
 def home(request):
@@ -35,7 +48,18 @@ def home(request):
 
         request.session["user_type"] = user_type
 
-    return render(request, "home.html", {"user_type": user_type})
+    show_notification_prompt = request.session.pop(
+        "show_notification_prompt",
+        False,
+    )
+    return render(
+        request,
+        "home.html",
+        {
+            "user_type": user_type,
+            "show_notification_prompt": show_notification_prompt,
+        },
+    )
 
 
 def choose_user_type(request):
@@ -71,13 +95,85 @@ def register_view(request):
             profile, _ = UserProfile.objects.get_or_create(user=user)
             profile.user_type = user_type
             profile.save()
-            request.session["user_type"] = user_type
             login(request, user)
+            request.session["user_type"] = user_type
+            request.session["show_notification_prompt"] = True
             return redirect("home")
     else:
         form = CustomUserCreationForm()
 
-    return render(request, "register.html", {"form": form, "user_type": user_type})
+    return render(
+        request,
+        "register.html",
+        {
+            "form": form,
+            "user_type": user_type,
+            "turnstile_site_key": settings.TURNSTILE_SITE_KEY,
+        },
+    )
+
+
+class CustomUserCreationForm(TurnstileFormMixin, UserCreationForm):
+    email = forms.EmailField(required=True)
+    captcha_response = forms.CharField(
+        required=False,
+        widget=forms.HiddenInput,
+        label="CAPTCHA",
+    )
+
+    class Meta:
+        model = User
+        fields = ("username", "email", "password1", "password2")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["username"].help_text = ""
+        self.fields["email"].help_text = ""
+        self.fields["password1"].help_text = "Your password can't be too similar to your other personal information."
+        self.fields["password2"].help_text = ""
+
+
+class TurnstileLoginView(LoginView):
+    template_name = "login.html"
+    authentication_form = TurnstileAuthenticationForm
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["turnstile_site_key"] = settings.TURNSTILE_SITE_KEY
+        return context
+
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        profile, _ = UserProfile.objects.get_or_create(user=self.request.user)
+        if profile.login_email_notifications:
+            if not self.request.user.email:
+                messages.error(
+                    self.request,
+                    "Add an email address in account settings to receive login alerts.",
+                )
+            else:
+                try:
+                    send_mail(
+                        subject="New login to your Questly account",
+                        message=(
+                            f"A login to your Questly account ({self.request.user.username}) "
+                            f"was detected at {timezone.localtime().strftime('%Y-%m-%d %H:%M %Z')}.\n\n"
+                            "If this wasn't you, please change your password."
+                        ),
+                        from_email=settings.DEFAULT_FROM_EMAIL,
+                        recipient_list=[self.request.user.email],
+                        fail_silently=False,
+                    )
+                except (SMTPException, OSError):
+                    logger.exception(
+                        "Could not send login alert for user %s.",
+                        self.request.user.pk,
+                    )
+                    messages.error(
+                        self.request,
+                        "You are logged in, but we couldn't send your login alert email.",
+                    )
+        return response
 
 
 def register_form(request):
@@ -383,18 +479,3 @@ def add_family_class_task(request, class_id):
     )
     messages.success(request, f"{template.title} was added to {family_class.name}.")
     return redirect("class_detail", class_id=family_class.pk)
-
-
-class CustomUserCreationForm(UserCreationForm):
-    email = forms.EmailField(required=True)
-
-    class Meta:
-        model = User
-        fields = ("username", "email", "password1", "password2")
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.fields["username"].help_text = ""
-        self.fields["email"].help_text = ""
-        self.fields["password1"].help_text = "Your password can't be too similar to your other personal information."
-        self.fields["password2"].help_text = ""

@@ -211,7 +211,9 @@
         <h2>{% if profile_data.display_name %}{{ profile_data.display_name }}{% elif viewed_user %}{{ viewed_user.username }}{% else %}Your adventurer{% endif %}</h2>
         <p class="character-card__bio">{{ profile_data.bio|default:"Ready for a new adventure." }}</p>
         {% if is_own_profile %}
+            <p class="character-card__bio">Email: {{ viewed_user.email|default:"Not set" }}</p>
             <a class="character-edit-button" href="{% url 'edit_character' %}">Edit character</a>
+            <a class="character-edit-button" href="{% url 'account_settings' %}">Account settings</a>
         {% elif viewed_user %}
             {% if user.is_authenticated %}
                 <form method="post" action="{% url 'toggle_follow' viewed_user.username %}">

@@ -20,6 +20,7 @@
             </div>
         {% endif %}
         {% for field in form %}
+            {% if field.name != "captcha_response" %}
             <div class="form-field">
                 {{ field.label_tag }}
                 {{ field }}
@@ -34,7 +35,18 @@
                     </div>
                 {% endif %}
             </div>
+            {% endif %}
         {% endfor %}
+
+        {% if turnstile_site_key %}
+            <div class="cf-turnstile"
+                 data-sitekey="{{ turnstile_site_key }}"
+                 data-response-field-name="captcha_response"></div>
+            <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+        {% else %}
+            <p class="captcha-setup-warning">CAPTCHA is not configured. Please contact the site administrator.</p>
+        {% endif %}
+        {{ form.captcha_response.errors }}
 
         <button type="submit">Register</button>
     </form>
