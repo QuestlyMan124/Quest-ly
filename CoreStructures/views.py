@@ -6,13 +6,9 @@ from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.contrib.auth.views import LoginView
 from django.conf import settings
-from django.core.mail import send_mail
 from django.db import transaction
 from django.shortcuts import get_object_or_404, render, redirect
-from django.utils import timezone
 from django.views.decorators.http import require_POST
-import logging
-from smtplib import SMTPException
 
 from classes.models import (
     ClassMembership,
@@ -28,9 +24,6 @@ from .forms import (
     TurnstileAuthenticationForm,
     TurnstileFormMixin,
 )
-
-
-logger = logging.getLogger(__name__)
 
 
 def home(request):
@@ -141,40 +134,6 @@ class TurnstileLoginView(LoginView):
         context = super().get_context_data(**kwargs)
         context["turnstile_site_key"] = settings.TURNSTILE_SITE_KEY
         return context
-
-    def form_valid(self, form):
-        response = super().form_valid(form)
-        profile, _ = UserProfile.objects.get_or_create(user=self.request.user)
-        if profile.login_email_notifications:
-            if not self.request.user.email:
-                messages.error(
-                    self.request,
-                    "Add an email address in account settings to receive login alerts.",
-                )
-            else:
-                try:
-                    send_mail(
-                        subject="New login to your Questly account",
-                        message=(
-                            f"A login to your Questly account ({self.request.user.username}) "
-                            f"was detected at {timezone.localtime().strftime('%Y-%m-%d %H:%M %Z')}.\n\n"
-                            "If this wasn't you, please change your password."
-                        ),
-                        from_email=settings.DEFAULT_FROM_EMAIL,
-                        recipient_list=[self.request.user.email],
-                        fail_silently=False,
-                    )
-                except (SMTPException, OSError):
-                    logger.exception(
-                        "Could not send login alert for user %s.",
-                        self.request.user.pk,
-                    )
-                    messages.error(
-                        self.request,
-                        "You are logged in, but we couldn't send your login alert email.",
-                    )
-        return response
-
 
 def register_form(request):
     return register_view(request)

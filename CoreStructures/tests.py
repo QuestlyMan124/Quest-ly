@@ -4,6 +4,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from unittest.mock import patch
 
+from anymail.exceptions import AnymailError
 from classes.models import (
     ClassMembership,
     ClassModel,
@@ -94,7 +95,40 @@ class LoginAlertTests(TestCase):
         self.assertRedirects(response, reverse("home"))
         self.assertEqual(len(mail.outbox), 1)
         self.assertEqual(mail.outbox[0].to, ["login-alert@example.com"])
-        self.assertIn("New login to your Questly account", mail.outbox[0].subject)
+        self.assertEqual(
+            mail.outbox[0].subject,
+            "New login to your Quest-ly account",
+        )
+
+    @patch("CoreStructures.forms.verify_turnstile_token")
+    @patch(
+        "CoreStructures.signals.send_mail",
+        side_effect=AnymailError("provider unavailable"),
+    )
+    def test_email_provider_error_does_not_prevent_login(
+        self,
+        send_mail_mock,
+        verify_token,
+    ):
+        user = User.objects.create_user(
+            username="mail-error-user",
+            password="a-long-random-password-987!",
+            email="mail-error@example.com",
+        )
+        UserProfile.objects.create(user=user, login_email_notifications=True)
+
+        with self.assertLogs("CoreStructures.signals", level="ERROR"):
+            response = self.client.post(
+                reverse("login"),
+                {
+                    "username": user.username,
+                    "password": "a-long-random-password-987!",
+                    "captcha_response": "test-token",
+                },
+            )
+
+        self.assertRedirects(response, reverse("home"))
+        send_mail_mock.assert_called_once()
 
     @patch("CoreStructures.forms.verify_turnstile_token")
     @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")

@@ -54,13 +54,14 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
-    'CoreStructures',
+    'CoreStructures.apps.CorestructuresConfig',
     'Profile.apps.ProfileConfig',
     'users',
     'classes',
     'SideStructures',
     'Games.apps.GamesConfig',
     'turnstile',
+    "anymail",
 ]
 
 MIDDLEWARE = [
@@ -151,6 +152,17 @@ STORAGES = {
 # Cloudflare Turnstile and outbound email are configured through environment variables.
 TURNSTILE_SITE_KEY = os.environ.get("TURNSTILE_SITE_KEY", "")
 TURNSTILE_SECRET_KEY = os.environ.get("TURNSTILE_SECRET_KEY", "")
+
+EMAIL_BACKEND = os.environ.get("EMAIL_BACKEND", "anymail.backends.resend.EmailBackend")
+
+ANYMAIL = {
+    "RESEND_API_KEY": os.environ.get("RESEND_API_KEY", ""),
+}
+
+DEFAULT_FROM_EMAIL = os.environ.get(
+    "DEFAULT_FROM_EMAIL",
+    "Quest-ly Security <onboarding@resend.dev>",
+)
 
 
 
