@@ -15,6 +15,57 @@ from classes.models import (
 from users.models import ParentChildLink, UserProfile
 
 
+@override_settings(
+    STORAGES={
+        "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+        "staticfiles": {
+            "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
+        },
+    }
+)
+class GuestLandingPageTests(TestCase):
+    def test_guest_home_keeps_navigation_and_shows_delayed_quiz_prompt(self):
+        response = self.client.get(reverse("home"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Welcome to Questly")
+        self.assertContains(response, f'href="{reverse("class_list")}"')
+        self.assertContains(response, f'href="{reverse("profile")}"')
+        self.assertContains(response, f'href="{reverse("games")}"')
+        self.assertContains(response, 'id="preview-intro" class="modal-backdrop" aria-hidden="true"')
+        self.assertContains(response, "setTimeout")
+        self.assertContains(response, "2000")
+        self.assertContains(response, "Question 1 of 5")
+        self.assertContains(
+            response,
+            f'href="{reverse("register_form")}?type=student"',
+        )
+        self.assertContains(response, f'href="{reverse("login")}"')
+
+    def test_guest_signup_link_opens_registration_with_turnstile(self):
+        with override_settings(TURNSTILE_SITE_KEY="test-site-key"):
+            response = self.client.get(
+                reverse("register_form"),
+                {"type": "student"},
+            )
+
+        self.assertContains(response, "Selected account type: Student")
+        self.assertContains(response, 'class="cf-turnstile"')
+        self.assertContains(response, 'data-sitekey="test-site-key"')
+
+    def test_authenticated_home_keeps_existing_study_navigation(self):
+        user = User.objects.create_user(username="home-student")
+        UserProfile.objects.create(user=user)
+        self.client.force_login(user)
+
+        response = self.client.get(reverse("home"))
+
+        self.assertContains(response, "Classes")
+        self.assertContains(response, "Profile")
+        self.assertContains(response, "Games")
+        self.assertNotContains(response, "preview-intro")
+
+
 class RegistrationRoleTests(TestCase):
     @patch("CoreStructures.forms.verify_turnstile_token")
     def test_registration_rejects_an_invalid_account_type(self, verify_token):

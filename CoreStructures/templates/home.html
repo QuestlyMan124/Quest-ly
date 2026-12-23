@@ -3,13 +3,14 @@
 {% block content %}
     <style>
         .home-panel {
+            box-sizing: border-box;
             width: min(1200px, 92%);
             min-height: calc(100vh - 180px);
             margin: 10px auto 0;
             padding: 30px 24px 28px;
-            background: rgba(255, 255, 255, 0.45);
             border: 1px solid rgba(255, 255, 255, 0.7);
             border-radius: 22px;
+            background: rgba(255, 255, 255, 0.45);
             box-shadow: 0 18px 40px rgba(0, 0, 0, 0.12);
             backdrop-filter: blur(6px);
             text-align: center;
@@ -58,13 +59,192 @@
             background: rgba(46, 157, 87, 0.28);
             transform: translateY(-2px);
         }
+
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            background: rgba(15, 23, 42, 0.65);
+            backdrop-filter: blur(4px);
+        }
+
+        .modal-backdrop.open {
+            display: flex;
+        }
+
+        .modal-box {
+            box-sizing: border-box;
+            width: 100%;
+            max-width: 440px;
+            max-height: calc(100vh - 2rem);
+            overflow-y: auto;
+            padding: 2rem;
+            border-radius: 16px;
+            background: #fff;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+            text-align: center;
+        }
+
+        .quiz-modal-box {
+            max-width: 560px;
+            text-align: left;
+        }
+
+        .modal-box h2 {
+            margin-top: 0;
+            font-size: 1.6rem;
+        }
+
+        .modal-box p {
+            color: #64748b;
+            line-height: 1.5;
+        }
+
+        .modal-actions {
+            display: grid;
+            gap: 0.75rem;
+            margin-top: 1.5rem;
+        }
+
+        .guest-cta,
+        .quiz-next {
+            display: inline-block;
+            padding: 11px 17px;
+            border: 0;
+            border-radius: 8px;
+            background: #2e9d57;
+            color: #fff;
+            font: inherit;
+            font-weight: 700;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .guest-cta:hover,
+        .quiz-next:hover:not(:disabled) {
+            background: #237b43;
+        }
+
+        .modal-close {
+            margin-top: 1.25rem;
+            border: 0;
+            background: transparent;
+            color: #475569;
+            font: inherit;
+            text-decoration: underline;
+            cursor: pointer;
+        }
+
+        .quiz-meta {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            color: #53645a;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .question-text {
+            margin: 24px 0 18px;
+            color: #1f2937;
+            font-size: 1.3rem;
+            font-weight: 700;
+        }
+
+        .choices {
+            display: grid;
+            gap: 10px;
+        }
+
+        .choice-btn {
+            padding: 13px 15px;
+            border: 1px solid #cbd5e1;
+            border-radius: 9px;
+            background: #fff;
+            color: #1f2937;
+            font: inherit;
+            font-size: 1rem;
+            font-weight: 500;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .choice-btn:hover:not(:disabled) {
+            border-color: #2e9d57;
+            background: #eef7f0;
+        }
+
+        .choice-btn:disabled {
+            cursor: default;
+        }
+
+        .choice-btn.correct {
+            border-color: #16a34a;
+            background: #dcfce7;
+            color: #14532d;
+        }
+
+        .choice-btn.wrong {
+            border-color: #dc2626;
+            background: #fee2e2;
+            color: #7f1d1d;
+        }
+
+        .feedback {
+            min-height: 1.4rem;
+            margin-top: 1rem;
+            color: #374151;
+            font-weight: 600;
+        }
+
+        .next-wrap {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 1.25rem;
+        }
+
+        .quiz-next[hidden] {
+            display: none;
+        }
+
+        .secondary-link {
+            color: #237b43;
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        @media (max-width: 700px) {
+            .card-grid {
+                flex-direction: column;
+            }
+
+            .option-card {
+                min-height: 90px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .quiz-meta {
+                flex-direction: column;
+                gap: 4px;
+            }
+
+            .modal-box {
+                padding: 1.5rem;
+            }
+        }
     </style>
 
     <section class="home-panel">
         {% if request.user.is_authenticated and user_type %}
-            <h1>Welcome {{ user_type|title }}</h1>
+            <h1 id="home-title" tabindex="-1">Welcome {{ user_type|title }}</h1>
         {% else %}
-            <h1>Welcome to Questly</h1>
+            <h1 id="home-title" tabindex="-1">Welcome to Questly</h1>
         {% endif %}
 
         <div class="card-grid">
@@ -73,6 +253,216 @@
             <a href="{% url 'games' %}" class="option-card">Games</a>
         </div>
     </section>
+
+    {% if not request.user.is_authenticated %}
+        <div id="preview-intro" class="modal-backdrop" aria-hidden="true">
+            <section class="modal-box" role="dialog" aria-modal="true" aria-labelledby="preview-intro-title">
+                <h2 id="preview-intro-title">Ready for a quick quiz?</h2>
+                <p>Try three questions for free. Create an account to unlock question four and more study sets.</p>
+                <div class="modal-actions">
+                    <button id="start-preview" class="guest-cta" type="button">Start the quiz</button>
+                </div>
+                <button id="dismiss-preview-intro" class="modal-close" type="button">Maybe later</button>
+            </section>
+        </div>
+
+        <div id="quiz-modal" class="modal-backdrop" aria-hidden="true">
+            <section class="modal-box quiz-modal-box" role="dialog" aria-modal="true" aria-labelledby="question-text">
+                <div class="quiz-meta">
+                    <span id="progress-label">Question 1 of 5 - 5th Grade Starter</span>
+                    <span id="score-label">Score: 0</span>
+                </div>
+                <div id="question-text" class="question-text" tabindex="-1" aria-live="polite"></div>
+                <div id="choices-container" class="choices"></div>
+                <div id="feedback" class="feedback" role="status" aria-live="polite"></div>
+                <div class="next-wrap">
+                    <button id="next-btn" class="quiz-next" type="button" hidden>Next question</button>
+                </div>
+                <div class="next-wrap">
+                    <button id="close-quiz" class="modal-close" type="button">Return to home page</button>
+                </div>
+            </section>
+        </div>
+
+        <div id="signup-gate" class="modal-backdrop" aria-hidden="true">
+            <section class="modal-box" role="dialog" aria-modal="true" aria-labelledby="gate-title" aria-describedby="gate-summary">
+                <h2 id="gate-title">You're on a roll!</h2>
+                <p id="gate-summary"></p>
+                <div class="modal-actions">
+                    <a href="{% url 'register_form' %}?type=student" class="guest-cta">Create a free account</a>
+                    <a href="{% url 'login' %}" class="secondary-link">Already have an account? Log in</a>
+                </div>
+                <button id="close-gate" class="modal-close" type="button">Maybe later</button>
+            </section>
+        </div>
+
+        <script>
+            (() => {
+                const sampleDeck = [
+                    {
+                        q: "What is 1/2 + 1/4?",
+                        choices: ["2/6", "3/4", "1/6", "2/4"],
+                        answer: "3/4",
+                        hint: "Convert 1/2 into 2/4 first, then add 1/4."
+                    },
+                    {
+                        q: "Which planet in our solar system is known as the Red Planet?",
+                        choices: ["Venus", "Jupiter", "Mars", "Saturn"],
+                        answer: "Mars",
+                        hint: "Iron oxide (rust) on its surface gives it a reddish color."
+                    },
+                    {
+                        q: "What is the main purpose of a plant's roots?",
+                        choices: ["Make seeds", "Absorb water and nutrients", "Attract bees", "Turn sunlight into sugar"],
+                        answer: "Absorb water and nutrients",
+                        hint: "Leaves make food from sunlight; roots anchor the plant underground."
+                    },
+                    {
+                        q: "How many centimeters are in 3.5 meters?",
+                        choices: ["35 cm", "350 cm", "3,500 cm", "0.35 cm"],
+                        answer: "350 cm",
+                        hint: "There are 100 centimeters in 1 meter."
+                    },
+                    {
+                        q: "Which document declared the American colonies independent from Britain in 1776?",
+                        choices: ["The Bill of Rights", "The Magna Carta", "The Declaration of Independence", "The Mayflower Compact"],
+                        answer: "The Declaration of Independence",
+                        hint: "It was adopted on July 4, 1776."
+                    }
+                ];
+                const freePreviewLimit = 3;
+                let currentIndex = 0;
+                let score = 0;
+                let answeredCurrent = false;
+
+                const homeTitle = document.getElementById("home-title");
+                const previewIntro = document.getElementById("preview-intro");
+                const startPreview = document.getElementById("start-preview");
+                const dismissPreviewIntro = document.getElementById("dismiss-preview-intro");
+                const quizModal = document.getElementById("quiz-modal");
+                const closeQuiz = document.getElementById("close-quiz");
+                const qText = document.getElementById("question-text");
+                const choicesBox = document.getElementById("choices-container");
+                const feedback = document.getElementById("feedback");
+                const nextBtn = document.getElementById("next-btn");
+                const progressLabel = document.getElementById("progress-label");
+                const scoreLabel = document.getElementById("score-label");
+                const signupGate = document.getElementById("signup-gate");
+                const gateSummary = document.getElementById("gate-summary");
+                const closeGate = document.getElementById("close-gate");
+
+                function setModalOpen(modal, isOpen) {
+                    modal.classList.toggle("open", isOpen);
+                    modal.setAttribute("aria-hidden", String(!isOpen));
+                }
+
+                function renderQuestion() {
+                    answeredCurrent = false;
+                    feedback.textContent = "";
+
+                    const item = sampleDeck[currentIndex];
+                    progressLabel.textContent = `Question ${currentIndex + 1} of ${sampleDeck.length} - 5th Grade Starter`;
+                    qText.textContent = item.q;
+                    choicesBox.replaceChildren();
+                    nextBtn.hidden = true;
+                    nextBtn.disabled = true;
+                    nextBtn.style.display = "none";
+
+                    item.choices.forEach((choice) => {
+                        const button = document.createElement("button");
+                        button.className = "choice-btn";
+                        button.type = "button";
+                        button.textContent = choice;
+                        button.addEventListener("click", () => handleAnswer(button, choice, item));
+                        choicesBox.appendChild(button);
+                    });
+                }
+
+                function handleAnswer(selectedButton, choice, item) {
+                    if (answeredCurrent) return;
+                    answeredCurrent = true;
+
+                    const allButtons = choicesBox.querySelectorAll(".choice-btn");
+                    allButtons.forEach((button) => {
+                        button.disabled = true;
+                    });
+
+                    if (choice === item.answer) {
+                        selectedButton.classList.add("correct");
+                        score += 1;
+                        scoreLabel.textContent = `Score: ${score}`;
+                        feedback.textContent = "Correct! Nice job.";
+                    } else {
+                        selectedButton.classList.add("wrong");
+                        allButtons.forEach((button) => {
+                            if (button.textContent === item.answer) button.classList.add("correct");
+                        });
+                        feedback.textContent = `Not quite - ${item.hint}`;
+                    }
+
+                    nextBtn.hidden = false;
+                    nextBtn.disabled = false;
+                    nextBtn.style.display = "inline-block";
+                }
+
+                function returnHome() {
+                    setModalOpen(quizModal, false);
+                    setModalOpen(previewIntro, false);
+                    setModalOpen(signupGate, false);
+                    homeTitle.focus();
+                    homeTitle.scrollIntoView({ behavior: "smooth", block: "start" });
+                }
+
+                nextBtn.addEventListener("click", () => {
+                    if (!answeredCurrent) return;
+                    if (currentIndex + 1 >= freePreviewLimit) {
+                        setModalOpen(quizModal, false);
+                        gateSummary.textContent =
+                            `You got ${score} of ${freePreviewLimit} right! Create a free account to unlock question 4, save your streak, and explore full study sets.`;
+                        setModalOpen(signupGate, true);
+                        closeGate.focus();
+                        return;
+                    }
+
+                    currentIndex += 1;
+                    renderQuestion();
+                });
+
+                startPreview.addEventListener("click", () => {
+                    setModalOpen(previewIntro, false);
+                    setModalOpen(quizModal, true);
+                    qText.focus();
+                });
+                dismissPreviewIntro.addEventListener("click", () => {
+                    setModalOpen(previewIntro, false);
+                });
+                closeQuiz.addEventListener("click", returnHome);
+                closeGate.addEventListener("click", returnHome);
+
+                [previewIntro, quizModal, signupGate].forEach((modal) => {
+                    modal.addEventListener("click", (event) => {
+                        if (event.target === modal) returnHome();
+                    });
+                });
+
+                document.addEventListener("keydown", (event) => {
+                    if (event.key === "Escape" && (
+                        previewIntro.classList.contains("open")
+                        || quizModal.classList.contains("open")
+                        || signupGate.classList.contains("open")
+                    )) {
+                        returnHome();
+                    }
+                });
+
+                renderQuestion();
+                window.setTimeout(() => {
+                    setModalOpen(previewIntro, true);
+                    startPreview.focus();
+                }, 2000);
+            })();
+        </script>
+    {% endif %}
 
     {% if show_notification_prompt %}
         <div class="notification-overlay" id="notification-prompt">
