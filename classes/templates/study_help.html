@@ -1,0 +1,236 @@
+{% extends 'index.html' %}
+
+{% block content %}
+<style>
+    .study-page { width: min(1050px, 92%); margin: 36px auto 60px; color: #26352c; }
+    .study-page h1, .study-page h2 { color: #173d2a; }
+    .study-intro { max-width: 680px; color: #617266; }
+    .subject-filters { display: flex; flex-wrap: wrap; gap: 9px; margin: 24px 0; }
+    .subject-filter { padding: 9px 14px; border: 1px solid #b8c9bd; border-radius: 999px; background: white; color: #31523b; font: inherit; font-weight: 700; cursor: pointer; }
+    .subject-filter[aria-pressed="true"] { border-color: #2e9d57; background: #2e9d57; color: white; }
+    .deck-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
+    .deck-card { padding: 18px; border: 1px solid #dfe7e1; border-radius: 15px; background: #f8fbf9; }
+    .deck-card[hidden] { display: none; }
+    .deck-subject { margin: 0 0 7px; color: #47815a; font-size: .86rem; font-weight: 700; text-transform: uppercase; }
+    .deck-card h2 { margin: 0 0 8px; font-size: 1.15rem; }
+    .deck-card p { color: #617266; }
+    .deck-launch { padding: 10px 14px; border: 0; border-radius: 9px; background: #2e9d57; color: white; font: inherit; font-weight: 700; cursor: pointer; }
+    .deck-launch:disabled { background: #849188; cursor: not-allowed; }
+    .study-empty { padding: 28px; border-radius: 14px; background: #f8fbf9; color: #617266; }
+    .study-next-step { margin-top: 40px; padding: 22px; border-radius: 16px; background: #eaf5ed; text-align: center; }
+    .study-next-step p { margin: 0; color: #31523b; font-weight: 700; }
+    .study-next-step a { color: #176d36; }
+    .study-modal-backdrop { position: fixed; inset: 0; z-index: 30; display: none; place-items: center; padding: 16px; background: rgb(17 35 24 / 68%); }
+    .study-modal-backdrop.open { display: grid; }
+    .study-modal { width: min(560px, 100%); max-height: 92vh; overflow-y: auto; padding: 22px; border-radius: 18px; background: white; }
+    .study-modal-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .study-modal-top h2 { margin: 0; }
+    .study-close { border: 0; background: transparent; color: #31523b; font-size: 1.5rem; cursor: pointer; }
+    .study-mode-switch { display: flex; gap: 8px; margin: 20px 0; }
+    .study-mode-switch button { flex: 1; padding: 10px; border: 1px solid #b8c9bd; border-radius: 9px; background: white; color: #31523b; font: inherit; font-weight: 700; cursor: pointer; }
+    .study-mode-switch button[aria-pressed="true"] { border-color: #2e9d57; background: #eaf5ed; }
+    .study-prompt { min-height: 100px; display: grid; place-items: center; padding: 20px; border: 1px solid #dfe7e1; border-radius: 14px; background: #f8fbf9; text-align: center; font-size: 1.2rem; font-weight: 700; }
+    .study-flashcard { width: 100%; min-height: 150px; border: 0; border-radius: 14px; background: #f8fbf9; color: #173d2a; font: inherit; cursor: pointer; }
+    .study-flashcard strong { display: block; margin-bottom: 12px; font-size: 1.2rem; }
+    .study-hint { color: #617266; }
+    .study-choices { display: grid; gap: 9px; margin: 16px 0; }
+    .study-choice { padding: 11px 13px; border: 1px solid #b8c9bd; border-radius: 9px; background: white; color: #26352c; text-align: left; font: inherit; cursor: pointer; }
+    .study-choice.correct { border-color: #2e9d57; background: #eaf5ed; }
+    .study-choice.incorrect { border-color: #c65a51; background: #fff0ef; }
+    .study-feedback { min-height: 1.5em; color: #31523b; }
+    .study-next { padding: 10px 14px; border: 0; border-radius: 9px; background: #2e9d57; color: white; font: inherit; font-weight: 700; cursor: pointer; }
+    .study-next:disabled { background: #849188; cursor: not-allowed; }
+    @media (max-width: 520px) {
+        .study-page { margin-top: 24px; }
+        .study-modal { padding: 17px; }
+    }
+</style>
+
+<main class="study-page">
+    <h1>Quick study help</h1>
+    <p class="study-intro">Pick a subject and practice at your own pace with quick flashcards or a short multiple-choice quiz.</p>
+
+    <nav class="subject-filters" aria-label="Filter decks by subject">
+        <button class="subject-filter" type="button" data-filter="all" aria-pressed="true">All</button>
+        <button class="subject-filter" type="button" data-filter="math" aria-pressed="false">Math</button>
+        <button class="subject-filter" type="button" data-filter="science" aria-pressed="false">Science</button>
+        <button class="subject-filter" type="button" data-filter="history" aria-pressed="false">History</button>
+        <button class="subject-filter" type="button" data-filter="reading" aria-pressed="false">Reading</button>
+    </nav>
+
+    {% if decks %}
+        <section class="deck-grid" aria-label="Practice decks">
+            {% for deck in decks %}
+                <article class="deck-card" data-subject="{{ deck.subject|lower }}">
+                    <p class="deck-subject">{{ deck.subject }} · {{ deck.grade_level }}</p>
+                    <h2>{{ deck.title }}</h2>
+                    <p>{{ deck.questions.count }} practice question{{ deck.questions.count|pluralize }}</p>
+                    <button class="deck-launch" type="button" data-deck-id="{{ deck.pk }}" {% if not deck.questions.exists %}disabled{% endif %}>
+                        {% if deck.questions.exists %}Start practicing{% else %}Questions coming soon{% endif %}
+                    </button>
+                </article>
+            {% endfor %}
+        </section>
+    {% else %}
+        <p class="study-empty">There are no practice decks yet. Check back soon.</p>
+    {% endif %}
+
+    <aside class="study-next-step">
+        <p>Want full step-by-step lessons? <a href="{% url 'classes' %}">Browse Upcoming Classes →</a></p>
+    </aside>
+</main>
+
+<div class="study-modal-backdrop" id="study-player" aria-hidden="true">
+    <section class="study-modal" role="dialog" aria-modal="true" aria-labelledby="study-deck-title">
+        <div class="study-modal-top">
+            <h2 id="study-deck-title"></h2>
+            <button class="study-close" id="study-close" type="button" aria-label="Close practice">×</button>
+        </div>
+        <div class="study-mode-switch" aria-label="Study mode">
+            <button type="button" data-mode="flashcards" aria-pressed="true">Flashcards</button>
+            <button type="button" data-mode="quiz" aria-pressed="false">Practice quiz</button>
+        </div>
+        <div id="flashcard-mode">
+            <button class="study-flashcard" id="study-flashcard" type="button" aria-label="Flip flashcard">
+                <strong id="flashcard-label">Tap to reveal the answer</strong>
+                <span id="flashcard-text"></span>
+            </button>
+            <p class="study-hint" id="flashcard-hint"></p>
+        </div>
+        <div id="quiz-mode" hidden>
+            <div class="study-prompt" id="quiz-prompt"></div>
+            <div class="study-choices" id="quiz-choices"></div>
+            <p class="study-feedback" id="quiz-feedback" role="status" aria-live="polite"></p>
+        </div>
+        <button class="study-next" id="study-next" type="button">Next question</button>
+    </section>
+</div>
+{{ deck_content|json_script:"study-deck-content" }}
+
+<script>
+    (() => {
+        const content = JSON.parse(document.getElementById("study-deck-content").textContent);
+        const filterButtons = document.querySelectorAll(".subject-filter");
+        const deckCards = document.querySelectorAll(".deck-card");
+        const player = document.getElementById("study-player");
+        const closeButton = document.getElementById("study-close");
+        const modeButtons = document.querySelectorAll("[data-mode]");
+        const flashcardMode = document.getElementById("flashcard-mode");
+        const quizMode = document.getElementById("quiz-mode");
+        const flashcard = document.getElementById("study-flashcard");
+        const nextButton = document.getElementById("study-next");
+        let questions = [];
+        let questionIndex = 0;
+        let isFlipped = false;
+        let answered = false;
+        let mode = "flashcards";
+
+        filterButtons.forEach((button) => {
+            button.addEventListener("click", () => {
+                filterButtons.forEach((item) => item.setAttribute("aria-pressed", String(item === button)));
+                deckCards.forEach((card) => {
+                    card.hidden = button.dataset.filter !== "all" && card.dataset.subject !== button.dataset.filter;
+                });
+            });
+        });
+
+        function renderQuestion() {
+            const item = questions[questionIndex];
+            isFlipped = false;
+            answered = false;
+            document.getElementById("flashcard-label").textContent = "Tap to reveal the answer";
+            document.getElementById("flashcard-text").textContent = item.question;
+            document.getElementById("flashcard-hint").textContent = item.hint ? `Hint: ${item.hint}` : "";
+            document.getElementById("quiz-prompt").textContent = item.question;
+            document.getElementById("quiz-feedback").textContent = "";
+            nextButton.textContent = questionIndex === questions.length - 1 ? "Finish deck" : "Next question";
+            nextButton.disabled = mode === "quiz";
+
+            const choices = document.getElementById("quiz-choices");
+            choices.replaceChildren();
+            item.choices.forEach((choice) => {
+                const button = document.createElement("button");
+                button.className = "study-choice";
+                button.type = "button";
+                button.textContent = choice;
+                button.addEventListener("click", () => {
+                    if (answered) return;
+                    answered = true;
+                    button.classList.add(choice === item.answer ? "correct" : "incorrect");
+                    if (choice !== item.answer) {
+                        Array.from(choices.children).forEach((option) => {
+                            if (option.textContent === item.answer) option.classList.add("correct");
+                        });
+                    }
+                    document.getElementById("quiz-feedback").textContent =
+                        choice === item.answer ? "Correct!" : `Not quite. The answer is ${item.answer}.`;
+                    if (item.hint) {
+                        document.getElementById("quiz-feedback").textContent += ` ${item.hint}`;
+                    }
+                    nextButton.disabled = false;
+                });
+                choices.appendChild(button);
+            });
+        }
+
+        function setMode(nextMode) {
+            mode = nextMode;
+            modeButtons.forEach((button) => {
+                button.setAttribute("aria-pressed", String(button.dataset.mode === mode));
+            });
+            flashcardMode.hidden = mode !== "flashcards";
+            quizMode.hidden = mode !== "quiz";
+            nextButton.disabled = mode === "quiz";
+        }
+
+        document.querySelectorAll(".deck-launch").forEach((button) => {
+            button.addEventListener("click", () => {
+                questions = content[button.dataset.deckId] || [];
+                questionIndex = 0;
+                document.getElementById("study-deck-title").textContent =
+                    button.closest(".deck-card").querySelector("h2").textContent;
+                setMode("flashcards");
+                renderQuestion();
+                player.classList.add("open");
+                player.setAttribute("aria-hidden", "false");
+                closeButton.focus();
+            });
+        });
+
+        modeButtons.forEach((button) => button.addEventListener("click", () => {
+            setMode(button.dataset.mode);
+            renderQuestion();
+        }));
+
+        flashcard.addEventListener("click", () => {
+            isFlipped = !isFlipped;
+            document.getElementById("flashcard-label").textContent = isFlipped ? "Answer" : "Tap to reveal the answer";
+            document.getElementById("flashcard-text").textContent =
+                isFlipped ? questions[questionIndex].answer : questions[questionIndex].question;
+        });
+
+        nextButton.addEventListener("click", () => {
+            if (mode === "quiz" && !answered) return;
+            if (questionIndex === questions.length - 1) {
+                player.classList.remove("open");
+                player.setAttribute("aria-hidden", "true");
+                return;
+            }
+            questionIndex += 1;
+            renderQuestion();
+        });
+
+        function closePlayer() {
+            player.classList.remove("open");
+            player.setAttribute("aria-hidden", "true");
+        }
+        closeButton.addEventListener("click", closePlayer);
+        player.addEventListener("click", (event) => {
+            if (event.target === player) closePlayer();
+        });
+        document.addEventListener("keydown", (event) => {
+            if (event.key === "Escape" && player.classList.contains("open")) closePlayer();
+        });
+    })();
+</script>
+{% endblock %}

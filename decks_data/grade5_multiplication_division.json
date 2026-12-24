@@ -1,0 +1,32 @@
+{
+  "title": "5th Grade Multiplication & Division",
+  "subject": "Math",
+  "grade_level": "5th Grade",
+  "audience": "student",
+  "questions": [
+    {
+      "question": "What is 24 × 6?",
+      "choices": ["124", "134", "144", "154"],
+      "answer": "144",
+      "hint": "Multiply 20 × 6 and 4 × 6, then add."
+    },
+    {
+      "question": "What is 936 ÷ 9?",
+      "choices": ["94", "104", "114", "124"],
+      "answer": "104",
+      "hint": "9 goes into 93 ten times, with 3 tens left to regroup."
+    },
+    {
+      "question": "A box has 18 pencils. How many pencils are in 7 boxes?",
+      "choices": ["116", "126", "136", "146"],
+      "answer": "126",
+      "hint": "Find 18 × 7."
+    },
+    {
+      "question": "Which equation checks that 672 ÷ 8 = 84?",
+      "choices": ["84 + 8 = 672", "84 × 8 = 672", "672 × 8 = 84", "672 - 8 = 84"],
+      "answer": "84 × 8 = 672",
+      "hint": "Multiplication can check a division problem."
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "title": "5th Grade Reading Comprehension",
+  "subject": "Reading",
+  "grade_level": "5th Grade",
+  "audience": "student",
+  "questions": [
+    {
+      "question": "What is the main idea of a passage?",
+      "choices": ["The central point the passage is mostly about", "The last word in every sentence", "A detail that is never explained", "The title's font style"],
+      "answer": "The central point the passage is mostly about",
+      "hint": "Supporting details help explain the main idea."
+    },
+    {
+      "question": "What can a reader do to find the meaning of an unfamiliar word?",
+      "choices": ["Use clues from nearby sentences", "Skip the entire paragraph", "Choose any meaning at random", "Look only at the page number"],
+      "answer": "Use clues from nearby sentences",
+      "hint": "Context clues can provide examples or explanations."
+    },
+    {
+      "question": "Which detail best supports the claim that a character is generous?",
+      "choices": ["She shares her lunch with a new student", "She walks to school", "She reads a book at home", "She likes sunny days"],
+      "answer": "She shares her lunch with a new student",
+      "hint": "Choose an action that shows giving or helping."
+    },
+    {
+      "question": "What is an inference?",
+      "choices": ["A conclusion based on clues and what you know", "A sentence copied without thinking", "The list of chapters", "A word's number of letters"],
+      "answer": "A conclusion based on clues and what you know",
+      "hint": "Readers combine evidence with prior knowledge."
+    }
+  ]
+}

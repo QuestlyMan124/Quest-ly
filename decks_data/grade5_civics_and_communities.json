@@ -1,0 +1,32 @@
+{
+  "title": "5th Grade Civics & Communities",
+  "subject": "History",
+  "grade_level": "5th Grade",
+  "audience": "student",
+  "questions": [
+    {
+      "question": "What is a responsibility shared by members of a community?",
+      "choices": ["Following fair rules", "Ignoring every law", "Making decisions for everyone alone", "Preventing neighbors from helping"],
+      "answer": "Following fair rules",
+      "hint": "Shared rules help communities work together."
+    },
+    {
+      "question": "What does a map key explain?",
+      "choices": ["The meaning of symbols on a map", "The age of the mapmaker", "The weather next year", "The names of every reader"],
+      "answer": "The meaning of symbols on a map",
+      "hint": "A key or legend helps you read map symbols."
+    },
+    {
+      "question": "Why do communities have local governments?",
+      "choices": ["To make decisions about local needs and services", "To control the weather", "To change the past", "To remove all community rules"],
+      "answer": "To make decisions about local needs and services",
+      "hint": "Local governments often support schools, roads, and public safety."
+    },
+    {
+      "question": "What is one reason people trade goods?",
+      "choices": ["To exchange for things they need or value", "To make all goods disappear", "To stop people from cooperating", "To prevent travel"],
+      "answer": "To exchange for things they need or value",
+      "hint": "Trade lets people share resources and skills."
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "title": "5th Grade Volume & Measurement",
+  "subject": "Math",
+  "grade_level": "5th Grade",
+  "audience": "student",
+  "questions": [
+    {
+      "question": "What is the volume of a box that is 4 cm long, 3 cm wide, and 2 cm high?",
+      "choices": ["9 cubic cm", "12 cubic cm", "24 cubic cm", "36 cubic cm"],
+      "answer": "24 cubic cm",
+      "hint": "Multiply length × width × height."
+    },
+    {
+      "question": "How many centimeters are in 2 meters?",
+      "choices": ["20", "100", "200", "2,000"],
+      "answer": "200",
+      "hint": "There are 100 centimeters in each meter."
+    },
+    {
+      "question": "A rectangular prism has a volume of 30 cubic units. Its base is 5 by 3. What is its height?",
+      "choices": ["1 unit", "2 units", "3 units", "5 units"],
+      "answer": "2 units",
+      "hint": "The base area is 15 square units."
+    },
+    {
+      "question": "Which unit is best for measuring the volume of a small classroom box?",
+      "choices": ["Cubic centimeters", "Kilometers", "Liters per hour", "Degrees"],
+      "answer": "Cubic centimeters",
+      "hint": "Volume is measured in cubic units."
+    }
+  ]
+}

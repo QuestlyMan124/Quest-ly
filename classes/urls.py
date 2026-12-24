@@ -3,6 +3,13 @@ from . import views
 
 urlpatterns = [
     path("", views.class_list, name="class_list"),
+    path("", views.class_list, name="classes"),
+    path("study-help/", views.study_help, name="study_help"),
+    path(
+        "courses/<slug:course_slug>/notify/",
+        views.join_course_waitlist,
+        name="join_course_waitlist",
+    ),
     path("add/<int:class_id>/", views.add_class, name="add_class"),
     path("remove/<int:class_id>/", views.remove_class, name="remove_class"),
     path("<int:class_id>/delete/", views.delete_class, name="delete_class"),

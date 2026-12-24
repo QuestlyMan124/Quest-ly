@@ -1,0 +1,32 @@
+{
+  "title": "5th Grade Matter & Energy",
+  "subject": "Science",
+  "grade_level": "5th Grade",
+  "audience": "student",
+  "questions": [
+    {
+      "question": "Which state of matter has a definite shape and a definite volume?",
+      "choices": ["Solid", "Liquid", "Gas", "Steam"],
+      "answer": "Solid",
+      "hint": "A solid keeps its shape unless a force changes it."
+    },
+    {
+      "question": "What happens to liquid water when it freezes?",
+      "choices": ["It becomes a gas", "It becomes a solid", "It disappears", "It becomes warmer"],
+      "answer": "It becomes a solid",
+      "hint": "Freezing changes liquid water into ice."
+    },
+    {
+      "question": "Which is an example of energy moving from one object to another?",
+      "choices": ["A warm mug heating your hands", "A rock resting on the ground", "A book sitting on a shelf", "A shadow staying still"],
+      "answer": "A warm mug heating your hands",
+      "hint": "Heat can transfer from a warmer object to a cooler one."
+    },
+    {
+      "question": "Which material is usually a good conductor of electricity?",
+      "choices": ["Rubber", "Dry wood", "Copper", "Plastic"],
+      "answer": "Copper",
+      "hint": "Many metals allow electric current to flow."
+    }
+  ]
+}

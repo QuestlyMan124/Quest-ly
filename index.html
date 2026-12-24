@@ -20,6 +20,7 @@
             <a href="{% url 'games' %}" class="nav-button">Games</a>
             {% if user.is_authenticated %}
                 <a href="{% url 'class_list' %}" class="nav-button">Classes</a>
+                <a href="{% url 'study_help' %}" class="nav-button">Study help</a>
                 {% if user.profile.user_type == 'parent' %}
                     <a href="{% url 'family_classes' %}" class="nav-button">Family classes</a>
                 {% elif user.profile.user_type == 'student' %}
@@ -41,6 +42,7 @@
             <a href="{% url 'home' %}" class="nav-button">Home</a>
             {% if user.is_authenticated %}
                 <a href="{% url 'class_list' %}" class="nav-button">Classes</a>
+                <a href="{% url 'study_help' %}" class="nav-button">Study help</a>
                 {% if user.profile.user_type == 'parent' %}
                     <a href="{% url 'family_classes' %}" class="nav-button">Family classes</a>
                 {% elif user.profile.user_type == 'student' %}

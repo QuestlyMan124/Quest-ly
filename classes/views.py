@@ -20,10 +20,97 @@ from .models import (
     ClassModel,
     ClassTask,
     ClassUnit,
+    CourseWaitlistEntry,
+    Deck,
     TaskCompletion,
 )
 
 User = get_user_model()
+
+COURSE_CATALOG = (
+    {
+        "slug": "fractions-and-decimals",
+        "title": "Fractions & Decimals",
+        "subject": "Math",
+        "is_core": True,
+        "syllabus": (
+            "Equivalent fractions and visual models",
+            "Adding and subtracting fractions",
+            "Decimals, place value, and fraction conversions",
+        ),
+        "preview_title": "Fractions on a number line",
+        "preview_content": (
+            "A fraction names equal parts of a whole. On a number line from 0 to 1, "
+            "divide the space into equal parts; 3/4 is the third mark when the line "
+            "is split into four equal sections."
+        ),
+    },
+    {
+        "slug": "earth-and-space",
+        "title": "Earth & Space Science",
+        "subject": "Science",
+        "is_core": True,
+        "syllabus": (
+            "The solar system and orbital patterns",
+            "Earth's systems and changing surface",
+            "Using evidence to explain day and night",
+        ),
+        "preview_title": "Why we have day and night",
+        "preview_content": (
+            "Earth spins on its axis. The side facing the Sun has daytime, while the "
+            "side turned away has nighttime. One full rotation takes about 24 hours."
+        ),
+    },
+    {
+        "slug": "ancient-civilizations",
+        "title": "Ancient Civilizations",
+        "subject": "History",
+        "is_core": False,
+        "syllabus": (
+            "Early river valley communities",
+            "Government, trade, and daily life",
+            "Primary sources and historical evidence",
+        ),
+    },
+    {
+        "slug": "reading-and-writing",
+        "title": "Reading & Writing Workshop",
+        "subject": "Reading",
+        "is_core": False,
+        "syllabus": (
+            "Finding evidence and identifying main ideas",
+            "Building vocabulary from context",
+            "Planning and revising an explanatory paragraph",
+        ),
+    },
+)
+
+
+def _course_previews_for_role(role):
+    is_educator = role in {"parent", "teacher"}
+    previews = []
+    for index, course in enumerate(COURSE_CATALOG):
+        preview = dict(course)
+        if is_educator:
+            preview["is_locked"] = index >= 2
+            preview["tier"] = (
+                "Free preview lesson"
+                if not preview["is_locked"]
+                else (
+                    "Family Plan ($35/mo)"
+                    if role == "parent"
+                    else "Educator / Parent ($20/mo)"
+                )
+            )
+        else:
+            preview["is_locked"] = not course["is_core"]
+            preview["tier"] = (
+                "Free core class"
+                if course["is_core"]
+                else "Student Pro ($12/mo)"
+            )
+        previews.append(preview)
+    return previews
 
 
 def _user_role(user):
@@ -149,6 +236,16 @@ def class_list(request):
     ungrouped_classes = [
         class_item for class_item in public_classes if class_item.group_id is None
     ]
+    course_previews = []
+    course_waitlist_slugs = set()
+    if request.user.is_authenticated:
+        course_previews = _course_previews_for_role(_user_role(request.user))
+        course_waitlist_slugs = set(
+            CourseWaitlistEntry.objects.filter(user=request.user).values_list(
+                "course_slug",
+                flat=True,
+            )
+        )
     return render(
         request,
         "class_list.html",
@@ -159,8 +256,59 @@ def class_list(request):
             "private_classes": private_classes,
             "can_delete_class_ids": can_delete_class_ids,
             "can_leave_class_ids": can_leave_class_ids,
+            "course_previews": course_previews,
+            "course_waitlist_slugs": course_waitlist_slugs,
         },
     )
+
+
+@login_required(login_url="login")
+def study_help(request):
+    decks = list(
+        Deck.objects.prefetch_related("questions").order_by("subject", "title")
+    )
+    deck_content = {
+        str(deck.pk): [
+            {
+                "question": question.question,
+                "choices": question.choices,
+                "answer": question.answer,
+                "hint": question.hint,
+            }
+            for question in deck.questions.all()
+        ]
+        for deck in decks
+    }
+    return render(
+        request,
+        "study_help.html",
+        {"decks": decks, "deck_content": deck_content},
+    )
+
+
+@login_required(login_url="login")
+@require_POST
+def join_course_waitlist(request, course_slug):
+    role = _user_role(request.user)
+    previews = {
+        course["slug"]: course for course in _course_previews_for_role(role)
+    }
+    course = previews.get(course_slug)
+    if course is None or not course["is_locked"]:
+        raise Http404("Course waitlist is not available.")
+
+    _, created = CourseWaitlistEntry.objects.get_or_create(
+        user=request.user,
+        course_slug=course_slug,
+    )
+    if created:
+        messages.success(
+            request,
+            f"You’re on the notification list for {course['title']}.",
+        )
+    else:
+        messages.info(request, f"You’re already on the list for {course['title']}.")
+    return redirect(f"{reverse('class_list')}#course-previews")
 
 
 @login_required(login_url="login")

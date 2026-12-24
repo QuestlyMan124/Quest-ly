@@ -6,13 +6,17 @@ from django.utils import timezone
 from Games.models import Game
 from users.models import UserProfile
 
+from .management.commands.load_decks import Command as LoadDecksCommand
 from .models import (
     ClassGroup,
     ClassMembership,
     ClassModel,
     ClassTask,
     ClassUnit,
+    CourseWaitlistEntry,
+    Deck,
     LessonActivity,
+    Question,
     TaskCompletion,
     TaskQuestion,
 )
@@ -36,7 +40,7 @@ class ClassSelectionTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Math")
         self.assertContains(response, "Algebra")
-        self.assertNotContains(response, "Science")
+        self.assertNotContains(response, 'aria-labelledby="group-2"')
         self.assertNotContains(response, "Biology")
 
     def test_class_selection_is_individual_and_only_visible_classes_can_be_chosen(self):
@@ -52,6 +56,7 @@ class ClassSelectionTests(TestCase):
             self.client.post(reverse("add_class", args=[self.biology.id])).status_code,
             404,
         )
+
 
     def test_student_can_remove_a_class_without_changing_global_visibility(self):
         self.algebra.students.add(self.user)
@@ -1215,3 +1220,110 @@ class ClassPathManagementTests(TestCase):
 
         self.assertEqual(response.status_code, 404)
         self.assertFalse(ClassTask.objects.filter(title="Not allowed").exists())
+
+
+class StudyHelpTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username="study-student", password="test-password")
+        UserProfile.objects.get_or_create(user=self.user)
+        self.client.force_login(self.user)
+        self.deck = Deck.objects.create(title="Fractions practice", subject="Math")
+        Question.objects.create(
+            deck=self.deck,
+            question="Which decimal equals one half?",
+            choices=["0.2", "0.5", "1.5", "2.0"],
+            answer="0.5",
+            hint="Half of one is 0.5.",
+        )
+
+    def test_study_help_requires_login(self):
+        self.client.logout()
+
+        response = self.client.get(reverse("study_help"))
+
+        self.assertRedirects(
+            response,
+            f'{reverse("login")}?next={reverse("study_help")}',
+        )
+
+    def test_study_help_shows_deck_filters_and_both_practice_modes(self):
+        response = self.client.get(reverse("study_help"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'data-filter="math"')
+        self.assertContains(response, "Fractions practice")
+        self.assertContains(response, "Flashcards")
+        self.assertContains(response, "Practice quiz")
+        self.assertContains(response, "Want full step-by-step lessons?")
+        self.assertContains(response, reverse("class_list"))
+
+
+class CoursePreviewTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username="course-user", password="test-password")
+        self.profile, _ = UserProfile.objects.get_or_create(user=self.user)
+        self.client.force_login(self.user)
+
+    def test_student_sees_free_core_and_student_pro_course_tiers(self):
+        response = self.client.get(reverse("class_list"))
+
+        self.assertContains(response, "Free core class")
+        self.assertContains(response, "Student Pro ($12/mo)")
+        self.assertContains(response, "Coming Jan 1")
+        self.assertContains(response, "Fractions on a number line")
+        self.assertContains(response, "Notify Me on Jan 1")
+
+    def test_parent_sees_free_previews_and_family_plan_tier(self):
+        self.profile.user_type = "parent"
+        self.profile.save(update_fields=["user_type"])
+
+        response = self.client.get(reverse("class_list"))
+
+        self.assertContains(response, "Free preview lesson")
+        self.assertContains(response, "Family Plan ($35/mo)")
+        self.assertContains(response, "What you’ll learn")
+
+    def test_locked_course_waitlist_is_saved_once(self):
+        url = reverse("join_course_waitlist", args=["ancient-civilizations"])
+
+        first_response = self.client.post(url)
+        second_response = self.client.post(url)
+
+        self.assertRedirects(first_response, f'{reverse("class_list")}#course-previews')
+        self.assertRedirects(second_response, f'{reverse("class_list")}#course-previews')
+        self.assertEqual(
+            CourseWaitlistEntry.objects.filter(
+                user=self.user,
+                course_slug="ancient-civilizations",
+            ).count(),
+            1,
+        )
+        self.assertContains(self.client.get(reverse("class_list")), 'data-joined="true"')
+
+    def test_free_or_unknown_course_cannot_be_added_to_waitlist(self):
+        free_course_response = self.client.post(
+            reverse("join_course_waitlist", args=["fractions-and-decimals"])
+        )
+        unknown_course_response = self.client.post(
+            reverse("join_course_waitlist", args=["not-a-course"])
+        )
+
+        self.assertEqual(free_course_response.status_code, 404)
+        self.assertEqual(unknown_course_response.status_code, 404)
+        self.assertFalse(CourseWaitlistEntry.objects.exists())
+
+
+class DeckLoaderTests(TestCase):
+    def test_load_decks_is_safe_to_run_more_than_once(self):
+        command = LoadDecksCommand()
+        command.handle()
+        command.handle()
+
+        self.assertEqual(Deck.objects.count(), 10)
+        self.assertEqual(Question.objects.count(), 40)
+        self.assertEqual(
+            Question.objects.filter(
+                deck__title="5th Grade Fractions & Decimals"
+            ).count(),
+            4,
+        )

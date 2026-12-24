@@ -1,0 +1,32 @@
+{
+  "title": "5th Grade Earth & Space",
+  "subject": "Science",
+  "grade_level": "5th Grade",
+  "audience": "student",
+  "questions": [
+    {
+      "question": "What causes day and night on Earth?",
+      "choices": ["Earth's rotation", "The Moon's rotation", "The Sun moving around Earth", "Changes in the seasons"],
+      "answer": "Earth's rotation",
+      "hint": "Earth spins once about every 24 hours."
+    },
+    {
+      "question": "Which object is at the center of our solar system?",
+      "choices": ["Earth", "The Moon", "The Sun", "Jupiter"],
+      "answer": "The Sun",
+      "hint": "The planets orbit this star."
+    },
+    {
+      "question": "What is one major cause of Earth's seasons?",
+      "choices": ["Earth's tilted axis as it orbits the Sun", "The Moon changing shape", "The Sun turning off at night", "Clouds moving around Earth"],
+      "answer": "Earth's tilted axis as it orbits the Sun",
+      "hint": "The tilt changes how directly sunlight reaches each hemisphere."
+    },
+    {
+      "question": "What process changes liquid water into water vapor?",
+      "choices": ["Condensation", "Evaporation", "Precipitation", "Collection"],
+      "answer": "Evaporation",
+      "hint": "Heat gives liquid water energy to become a gas."
+    }
+  ]
+}

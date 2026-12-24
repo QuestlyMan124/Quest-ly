@@ -7,6 +7,8 @@ from .models import (
     ClassModel,
     ClassTask,
     ClassUnit,
+    CourseWaitlistEntry,
+    Deck,
     FamilyTaskTemplate,
     LessonActivity,
     LetterSoundClip,
@@ -14,6 +16,7 @@ from .models import (
     TaskImage,
     TaskParagraph,
     TaskQuestion,
+    Question,
 )
 
 
@@ -39,6 +42,26 @@ class ClassGroupAdmin(admin.ModelAdmin):
         if "_continue" in request.POST:
             return super().response_change(request, obj)
         return super().response_change(request, obj)
+
+
+class QuestionInline(admin.TabularInline):
+    model = Question
+    extra = 0
+
+
+@admin.register(Deck)
+class DeckAdmin(admin.ModelAdmin):
+    list_display = ("title", "subject", "grade_level", "audience")
+    list_filter = ("subject", "grade_level", "audience")
+    search_fields = ("title",)
+    inlines = (QuestionInline,)
+
+
+@admin.register(CourseWaitlistEntry)
+class CourseWaitlistEntryAdmin(admin.ModelAdmin):
+    list_display = ("user", "course_slug", "created_at")
+    list_filter = ("course_slug", "created_at")
+    search_fields = ("user__username", "user__email", "course_slug")
 
 
 @admin.register(ClassModel)

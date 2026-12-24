@@ -14,6 +14,66 @@ class ClassGroup(models.Model):
         return self.name
 
 
+class Deck(models.Model):
+    AUDIENCE_CHOICES = (
+        ("student", "Student"),
+        ("teacher", "Teacher"),
+        ("parent", "Parent"),
+    )
+
+    title = models.CharField(max_length=150, unique=True)
+    subject = models.CharField(max_length=50, default="General")
+    grade_level = models.CharField(max_length=30, default="5th Grade")
+    audience = models.CharField(
+        max_length=20,
+        choices=AUDIENCE_CHOICES,
+        default="student",
+    )
+
+    class Meta:
+        ordering = ("subject", "title")
+
+    def __str__(self):
+        return self.title
+
+
+class Question(models.Model):
+    deck = models.ForeignKey(Deck, on_delete=models.CASCADE, related_name="questions")
+    question = models.TextField()
+    choices = models.JSONField(default=list)
+    answer = models.TextField()
+    hint = models.TextField(blank=True)
+    order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ("order", "id")
+
+    def __str__(self):
+        return self.question[:80]
+
+
+class CourseWaitlistEntry(models.Model):
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="course_waitlist_entries",
+    )
+    course_slug = models.SlugField(max_length=100)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=("user", "course_slug"),
+                name="unique_user_course_waitlist_entry",
+            ),
+        ]
+        ordering = ("-created_at",)
+
+    def __str__(self):
+        return f"{self.user} - {self.course_slug}"
+
+
 class ClassModel(models.Model):
     AUDIENCE_CHOICES = (
         ("student", "Student"),

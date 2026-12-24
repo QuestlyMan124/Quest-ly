@@ -1,1 +1,1 @@
-web: python manage.py migrate && python manage.py collectstatic --noinput && gunicorn myproject.wsgi
+web: python manage.py migrate && python manage.py load_decks && python manage.py collectstatic --noinput && gunicorn myproject.wsgi

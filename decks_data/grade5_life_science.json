@@ -1,0 +1,32 @@
+{
+  "title": "5th Grade Life Science",
+  "subject": "Science",
+  "grade_level": "5th Grade",
+  "audience": "student",
+  "questions": [
+    {
+      "question": "Which plant part takes in most water from the soil?",
+      "choices": ["Flower", "Root", "Fruit", "Seed"],
+      "answer": "Root",
+      "hint": "Roots anchor a plant and absorb water and nutrients."
+    },
+    {
+      "question": "What is the main job of a plant's leaves?",
+      "choices": ["Make food using sunlight", "Absorb minerals from rocks", "Hold the plant in soil", "Make seeds underground"],
+      "answer": "Make food using sunlight",
+      "hint": "Leaves use sunlight, water, and air in photosynthesis."
+    },
+    {
+      "question": "Which organism is a producer in a food chain?",
+      "choices": ["Grass", "Rabbit", "Fox", "Mushroom"],
+      "answer": "Grass",
+      "hint": "Producers make their own food."
+    },
+    {
+      "question": "What do decomposers do in an ecosystem?",
+      "choices": ["Make sunlight", "Break down dead matter", "Stop plants from growing", "Create rocks"],
+      "answer": "Break down dead matter",
+      "hint": "Decomposers return nutrients to the environment."
+    }
+  ]
+}

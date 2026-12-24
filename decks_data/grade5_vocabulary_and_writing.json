@@ -1,0 +1,32 @@
+{
+  "title": "5th Grade Vocabulary & Writing",
+  "subject": "Reading",
+  "grade_level": "5th Grade",
+  "audience": "student",
+  "questions": [
+    {
+      "question": "Which word is closest in meaning to 'enormous'?",
+      "choices": ["Tiny", "Huge", "Quiet", "Careful"],
+      "answer": "Huge",
+      "hint": "An enormous object is very large."
+    },
+    {
+      "question": "Which sentence uses a transition to show contrast?",
+      "choices": ["We packed a lunch. Next, we left.", "I wanted to play; however, it began to rain.", "First, wash your hands.", "For example, apples can be red."],
+      "answer": "I wanted to play; however, it began to rain.",
+      "hint": "'However' signals that the next idea is different."
+    },
+    {
+      "question": "What should a strong paragraph usually include?",
+      "choices": ["A clear main idea and supporting details", "Only unrelated facts", "No topic or focus", "The same sentence repeated"],
+      "answer": "A clear main idea and supporting details",
+      "hint": "Details explain or support the paragraph's focus."
+    },
+    {
+      "question": "Which is the best revision for the sentence 'The dog was good'?",
+      "choices": ["The dog.", "The dog was good and good.", "The friendly dog patiently waited beside the gate.", "Good dog was the."],
+      "answer": "The friendly dog patiently waited beside the gate.",
+      "hint": "Specific words and actions make writing clearer."
+    }
+  ]
+}

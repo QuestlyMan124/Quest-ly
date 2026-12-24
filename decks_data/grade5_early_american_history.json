@@ -1,0 +1,32 @@
+{
+  "title": "5th Grade Early American History",
+  "subject": "History",
+  "grade_level": "5th Grade",
+  "audience": "student",
+  "questions": [
+    {
+      "question": "Why did many early communities settle near rivers?",
+      "choices": ["Rivers provided water and transportation", "Rivers prevented all floods", "Rivers had no animals", "Rivers made travel impossible"],
+      "answer": "Rivers provided water and transportation",
+      "hint": "Waterways supported farming, travel, and trade."
+    },
+    {
+      "question": "What is a primary source?",
+      "choices": ["A document or object from the time being studied", "A modern summary of a past event", "A made-up story about history", "A list of future predictions"],
+      "answer": "A document or object from the time being studied",
+      "hint": "Letters, maps, and tools can be primary sources."
+    },
+    {
+      "question": "What was one purpose of the Declaration of Independence?",
+      "choices": ["To announce the colonies' decision to separate from Britain", "To create the first colony", "To end all trade", "To describe the solar system"],
+      "answer": "To announce the colonies' decision to separate from Britain",
+      "hint": "It was adopted in 1776."
+    },
+    {
+      "question": "What does a historian use evidence for?",
+      "choices": ["To support explanations about the past", "To change the past", "To replace every question with a guess", "To predict the weather"],
+      "answer": "To support explanations about the past",
+      "hint": "Claims about history should be supported by sources."
+    }
+  ]
+}
